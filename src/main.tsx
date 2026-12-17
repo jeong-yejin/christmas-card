@@ -13,6 +13,29 @@ import type { ModalTarget } from './types';
 import { ownerPage } from './config';
 import './styles.css';
 
+function CalendarPreview() {
+  const [opened, setOpened] = useState<Set<number>>(() => new Set());
+  return (
+    <AdventHouse
+      preview
+      today={getTodayAdventDay()}
+      opened={opened}
+      byDoor={{}}
+      notes={{}}
+      isReadable={() => false}
+      isNewClaim={() => false}
+      onSelectDoor={(day) => {
+        setOpened((prev) => {
+          const next = new Set(prev);
+          if (next.has(day)) next.delete(day);
+          else next.add(day);
+          return next;
+        });
+      }}
+    />
+  );
+}
+
 function App() {
   const card = useAdventCard();
   const [target, setTarget] = useState<ModalTarget>(null);
@@ -31,18 +54,24 @@ function App() {
 
   if (ownerPage && !card.isOwner) {
     return (
-      <main>
-        <Header owner />
-        {!card.loaded ? (
-          <p role="status">{card.status}</p>
-        ) : card.uid ? (
-          <>
+      <main className="welcome">
+        <div className="welcome-intro">
+          <Header owner preview />
+          {!card.loaded ? (
             <p role="status">{card.status}</p>
-            <AccountFooter email={card.email} onSignOut={card.signOut} />
-          </>
-        ) : (
-          <AuthSection onSignIn={card.signInWithGoogle} status={card.status} />
-        )}
+          ) : card.uid ? (
+            <>
+              <p role="status">{card.status}</p>
+              <AccountFooter email={card.email} onSignOut={card.signOut} />
+            </>
+          ) : (
+            <AuthSection
+              onSignIn={card.signInWithGoogle}
+              status={card.status}
+            />
+          )}
+        </div>
+        <CalendarPreview />
       </main>
     );
   }

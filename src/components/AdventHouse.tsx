@@ -4,6 +4,7 @@ import type { DoorClaim, MessageNote } from '../types';
 import { DoorIcon, SparkIcon } from './Icons';
 
 interface AdventHouseProps {
+  preview?: boolean;
   today: number;
   opened: Set<number>;
   byDoor: Record<number, DoorClaim>;
@@ -11,10 +12,11 @@ interface AdventHouseProps {
   isReadable: (claim: DoorClaim | null | undefined) => boolean;
   isNewClaim: (claim: DoorClaim | null | undefined) => boolean;
   onSelectDoor: (day: number) => void;
-  setDoorRef: (day: number, element: HTMLButtonElement | null) => void;
+  setDoorRef?: (day: number, element: HTMLButtonElement | null) => void;
 }
 
 export function AdventHouse({
+  preview = false,
   today,
   opened,
   byDoor,
@@ -26,26 +28,28 @@ export function AdventHouse({
 }: AdventHouseProps) {
   return (
     <section className="house" aria-label="어드벤트 캘린더">
-      <svg
-        className="roof"
-        viewBox="0 0 600 200"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <polygon
-          points="300,4 597,200 3,200"
-          fill="#e3303b"
-          stroke="#3a1214"
-          strokeWidth="5"
-          strokeLinejoin="round"
-        />
-      </svg>
-      <div className="plaque" aria-hidden="true">
-        <span className="snow" />
-        <small>DEC</small>
-        <div className="big">25</div>
-        <span className="th">TH</span>
-        <span className="tag">CHRISTMAS GIFT</span>
+      <div className="roof-area">
+        <svg
+          className="roof"
+          viewBox="0 0 600 200"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <polygon
+            points="300,4 597,200 3,200"
+            fill="#e3303b"
+            stroke="#3a1214"
+            strokeWidth="5"
+            strokeLinejoin="round"
+          />
+        </svg>
+        <div className="plaque" aria-hidden="true">
+          <span className="snow" />
+          <small>DEC</small>
+          <div className="big">25</div>
+          <span className="th">TH</span>
+          <span className="tag">CHRISTMAS GIFT</span>
+        </div>
       </div>
       <div className="body" id="grid">
         {DOOR_LAYOUTS.map((layout, index) => {
@@ -82,7 +86,9 @@ export function AdventHouse({
                 ? `${label}의 메시지`
                 : '다른 친구의 메시지'
             : '빈 칸';
-          const ariaLabel = `${day}일 칸, ${statusDesc}${isOpen ? ', 열림' : ''}`;
+          const ariaLabel = preview
+            ? `${day}일 문 ${isOpen ? '닫기' : '열기'}`
+            : `${day}일 칸, ${statusDesc}${isOpen ? ', 열림' : ''}`;
 
           const flapStyle = {
             '--c': SHADES[index % SHADES.length],
@@ -91,7 +97,7 @@ export function AdventHouse({
           return (
             <button
               key={day}
-              ref={(el) => setDoorRef(day, el)}
+              ref={(el) => setDoorRef?.(day, el)}
               type="button"
               className={classNames}
               data-n={day}
@@ -99,11 +105,15 @@ export function AdventHouse({
                 gridArea: `${row}/${col}/span ${rowSpan}/span ${colSpan}`,
               }}
               aria-label={ariaLabel}
+              aria-expanded={preview ? isOpen : undefined}
               onClick={() => onSelectDoor(day)}
             >
-              <span className={`cell${!claim ? ' empty' : ''}`} data-cell>
+              <span
+                className={`cell${!claim && !preview ? ' empty' : ''}`}
+                data-cell
+              >
                 <DoorIcon kind={icon} />
-                <span className="nm">{label}</span>
+                {!preview && <span className="nm">{label}</span>}
               </span>
               <span className="flap" style={flapStyle}>
                 <span className="num">{day}</span>

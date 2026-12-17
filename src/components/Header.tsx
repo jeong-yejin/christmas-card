@@ -1,9 +1,19 @@
-export function Header({ owner = false }: { owner?: boolean }) {
+export function Header({
+  owner = false,
+  preview = false,
+}: {
+  owner?: boolean;
+  preview?: boolean;
+}) {
   return (
     <header>
       <svg
         className="deco"
-        style={{ right: '2%', top: 0, width: 68 }}
+        style={
+          preview
+            ? { right: '2%', top: '40%', width: '13%' }
+            : { right: '2%', top: 0, width: 68 }
+        }
         viewBox="0 0 60 60"
         aria-hidden="true"
       >
@@ -13,7 +23,11 @@ export function Header({ owner = false }: { owner?: boolean }) {
       </svg>
       <svg
         className="deco"
-        style={{ right: '22%', top: '44%', width: 26 }}
+        style={
+          preview
+            ? { right: '5%', top: 0, width: '6%' }
+            : { right: '22%', top: '44%', width: 26 }
+        }
         viewBox="0 0 20 20"
         aria-hidden="true"
       >
@@ -46,9 +60,11 @@ export function Header({ owner = false }: { owner?: boolean }) {
         <span>친구들과 함께 쓰는 카드</span>
       </div>
       <p className="lead">
-        {owner
-          ? '내 카드 링크를 보내 친구들의 크리스마스 메시지를 받아 보세요.'
-          : '마음에 드는 칸을 골라 고마웠던 마음을 적어 주세요. 남긴 메시지는 나와 카드 주인만 볼 수 있어요.'}
+        {preview
+          ? '문을 눌러 안에 숨은 선물을 찾아보세요.'
+          : owner
+            ? '내 카드 링크를 보내 친구들의 크리스마스 메시지를 받아 보세요.'
+            : '마음에 드는 칸을 골라 고마웠던 마음을 적어 주세요. 남긴 메시지는 나와 카드 주인만 볼 수 있어요.'}
       </p>
     </header>
   );

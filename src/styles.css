@@ -137,6 +137,12 @@ h1 .b {
   margin-top: 18px;
 }
 
+.roof-area {
+  position: relative;
+  container-type: inline-size;
+  pointer-events: none;
+}
+
 .roof {
   display: block;
   width: 100%;
@@ -149,7 +155,7 @@ h1 .b {
 .plaque {
   position: absolute;
   left: 50%;
-  bottom: 6%;
+  bottom: 1%;
   transform: translateX(-50%);
   width: 44%;
   z-index: 2;
@@ -170,7 +176,7 @@ h1 .b {
 }
 
 .plaque .big {
-  font: 400 clamp(40px, 12vw, 76px) / 0.9 var(--disp);
+  font: 400 clamp(32px, 11cqw, 66px) / 0.9 var(--disp);
   color: transparent;
   -webkit-text-stroke: clamp(5px, 1.4vw, 9px) #ff5a5f;
   paint-order: stroke;
@@ -199,7 +205,7 @@ h1 .b {
   background: #c01826;
   border-top: 2.5px solid var(--line);
   color: #5fe08a;
-  font: 800 clamp(10px, 2.6vw, 15px) / 1 system-ui;
+  font: 800 clamp(9px, 2.6cqw, 15px) / 1 system-ui;
   letter-spacing: 0.06em;
   padding: 6px 0;
 }
@@ -294,6 +300,7 @@ h1 .b {
 .flap {
   position: absolute;
   inset: 0;
+  pointer-events: none;
   transform-origin: 0 50%;
   transition: transform 0.7s cubic-bezier(0.3, 1.35, 0.5, 1);
   transform-style: preserve-3d;
@@ -798,4 +805,88 @@ textarea {
 .card-link {
   color: var(--ink);
   text-underline-offset: 3px;
+}
+
+.welcome {
+  max-width: 480px;
+  padding-top: 16px;
+}
+
+.welcome h1 {
+  font-size: clamp(44px, 13vw, 68px);
+}
+
+.welcome .yr {
+  font-size: 18px;
+}
+
+.welcome .lead {
+  margin-top: 6px;
+  color: var(--ink);
+}
+
+.welcome .google-sign-in {
+  margin: 14px 0 0;
+}
+
+.auth-hint {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 8px 0 0;
+  word-break: keep-all;
+}
+
+.welcome .house {
+  margin: 12px auto 0;
+  width: min(100%, 400px);
+}
+
+.welcome .flap .sp {
+  width: 10px;
+  height: 10px;
+  right: 3px;
+  top: 3px;
+}
+
+.welcome .door.open .flap {
+  transform: rotateY(-96deg);
+}
+
+.welcome .cell svg {
+  max-height: 86%;
+}
+
+@media (min-width: 860px) {
+  .welcome {
+    max-width: 1140px;
+    padding: 32px min(5vw, 64px);
+    min-height: 100svh;
+    display: grid;
+    grid-template-columns: 1fr 1.08fr;
+    align-items: center;
+    gap: min(6vw, 80px);
+  }
+
+  .welcome h1 {
+    font-size: clamp(62px, 7.25vw, 86px);
+  }
+
+  .welcome .yr {
+    margin-top: 20px;
+    font-size: 21px;
+  }
+
+  .welcome .lead {
+    margin-top: 12px;
+    font-size: 17px;
+  }
+
+  .welcome .google-sign-in {
+    margin-top: 28px;
+  }
+
+  .welcome .house {
+    width: min(100%, max(365px, 60svh));
+    margin: 0 auto;
+  }
 }
