@@ -34,7 +34,6 @@ interface CardModalProps {
   myNote: MessageNote | null;
   loaded: boolean;
   locked: boolean;
-  uid: string | null;
   isOwner: boolean;
   canWrite: boolean;
   isReadable: (claim: DoorClaim | null | undefined) => boolean;
@@ -45,7 +44,6 @@ interface CardModalProps {
   onRemove: (id: string) => Promise<{ ok: boolean; errorMessage?: string }>;
   onClose: () => void;
   onShutDoor: (day: number) => void;
-  onGoLogin: () => void;
 }
 
 export function CardModal({
@@ -58,7 +56,6 @@ export function CardModal({
   myNote,
   loaded,
   locked,
-  uid,
   isOwner,
   canWrite,
   isReadable,
@@ -67,7 +64,6 @@ export function CardModal({
   onRemove,
   onClose,
   onShutDoor,
-  onGoLogin,
 }: CardModalProps) {
   const [editing, setEditing] = useState<boolean>(false);
   const [text, setText] = useState<string>('');
@@ -275,7 +271,7 @@ export function CardModal({
   const isOccupiedReadable = isOccupiedView && isReadable(currentClaim);
   const occupiedNote =
     isOccupiedReadable && currentClaim ? notes[currentClaim.id] : null;
-  const isEmptyLockedOrLoggedOut = !isAllMode && !isOccupiedView && !canWrite;
+  const isUnavailable = !isAllMode && !isOccupiedView && !canWrite;
   const isFormMode = !isAllMode && !isOccupiedView && canWrite;
 
   let subtitle = '';
@@ -292,16 +288,14 @@ export function CardModal({
   } else if (isFormMode) {
     subtitle = editing
       ? '메시지를 고친 뒤 저장해 주세요.'
-      : '남긴 메시지는 나와 카드 주인만 볼 수 있어요.';
+      : '나와 카드 주인만 볼 수 있어요. 수정할 때는 이 브라우저로 다시 와 주세요.';
   }
 
   const emptyStatusText = !loaded
     ? '메시지를 불러오고 있어요.'
     : locked
       ? '카드 주인이 메시지 받기를 마감했어요.'
-      : !uid
-        ? '아직 비어 있는 칸이에요. 로그인하면 이 칸에 메시지를 남길 수 있어요.'
-        : '지금은 메시지를 남길 수 없어요. 잠시 뒤 다시 시도해 주세요.';
+      : '아직 이 카드에 메시지를 남길 수 없어요.';
 
   const showMoveBanner = Boolean(!editing && mineClaim && myNote);
   const moveBannerText =
@@ -416,24 +410,7 @@ export function CardModal({
           </p>
         )}
 
-        {/* Empty slot when logged out or locked */}
-        {isEmptyLockedOrLoggedOut && (
-          <>
-            <p id="m-empty">{emptyStatusText}</p>
-            {!uid && !locked && loaded && (
-              <div className="row" id="m-login">
-                <button
-                  className="btn"
-                  id="m-go"
-                  type="button"
-                  onClick={onGoLogin}
-                >
-                  로그인하러 가기
-                </button>
-              </div>
-            )}
-          </>
-        )}
+        {isUnavailable && <p id="m-empty">{emptyStatusText}</p>}
 
         {/* Create / Edit / Move message form */}
         {isFormMode && (

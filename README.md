@@ -1,35 +1,34 @@
 # 함께 쓰는 크리스마스 카드
 
-React와 TypeScript로 만든 어드벤트 캘린더예요. Vite로 빌드하고 Supabase에 로그인 정보와 메시지를 저장해요.
+주인은 `/?owner=1`에서 이메일 인증을 마치면 개인 카드 한 장을 받아요. 같은 계정으로 로그인하면 원래 카드가 열려요. 루트 주소도 주인 화면으로 연결돼요.
 
-## 로컬 실행
+**친구 초대 링크 복사**로 만든 `/?card=…` 주소를 공유해 주세요. 친구는 빈 칸을 골라 이름과 메시지를 작성해요. 처음 저장할 때 Supabase 익명 세션을 만들어요. 같은 브라우저에서만 자기 메시지를 수정할 수 있고, 브라우저 데이터를 지우면 수정 권한을 잃어요. 카드별로 한 계정당 한 개를 저장할 수 있어요.
 
-```sh
-npm ci
-cp .env.example .env.local
-npm run dev
+## 개발 및 배포
+
+1. `npm ci` 후 `.env.example`을 `.env.local`로 복사해요. 기존 설정이 있다면 유지하세요.
+2. `VITE_SUPABASE_URL`과 `VITE_SUPABASE_ANON_KEY`에 프로젝트 주소와 publishable 키 또는 anon 키를 입력해요. 서버 비밀 키와 SMTP 비밀번호는 앱에 넣지 마세요.
+3. 새 Supabase 프로젝트는 SQL Editor에서 `schema.sql`을 한 번 실행해요. 기존 단일 카드 스키마에 앱 권한까지 설정했다면 `supabase/migrations/202612170001_personal_cards.sql`만 실행해요. 기존 데이터에 같은 주인의 카드가 여러 장이면 먼저 확인하세요. 두 SQL 파일을 연달아 실행하지 마세요.
+4. Authentication에서 Email, Confirm email, 신규 가입, Anonymous sign-ins를 켜요. 이메일 OTP 길이는 8자리로 맞춰요.
+5. `npm run dev`로 실행해요. `npm run build`와 `npm run preview`로 빌드 결과를 확인할 수 있어요.
+6. 배포 환경에도 같은 공개 환경 변수를 설정하고 `dist/`를 배포해요. Authentication의 Site URL은 실제 배포 주소로 설정하고 Redirect URLs에 로컬 및 배포 주소의 `/?owner=1` 경로를 등록해요.
+
+## 주인 인증 메일
+
+Supabase 기본 발송은 프로젝트 팀원 테스트용이에요. 기본 설정인 `VITE_OWNER_OTP=false`에서는 메일의 링크를 열어 로그인해요.
+
+일반 사용자에게 숫자 코드를 보내려면 다음 순서로 설정해요.
+
+1. Supabase Authentication의 SMTP Settings에서 발신 계정을 연결해요.
+2. Emails의 Confirm sign up과 Magic link or OTP 양쪽 본문에 아래 템플릿을 적용해요.
+3. `VITE_OWNER_OTP=true`로 변경하고 개발 서버를 다시 시작하거나 다시 빌드해요.
+4. 신규 가입과 재로그인에서 각각 메일이 도착하는지, 코드 입력 후 같은 카드가 열리는지 확인해요.
+
+```html
+<h2>크리스마스 카드 주인 인증</h2>
+<p>카드 화면에 아래 8자리 숫자를 입력해 주세요.</p>
+<p style="font-size:28px;letter-spacing:4px">{{ .Token }}</p>
+<p>직접 요청하지 않았다면 이 메일을 무시해 주세요.</p>
 ```
 
-기존 `.env.local`이 있다면 복사 단계는 건너뛰세요. 설정 없이도 문을 열고 닫을 수 있어요. 로그인과 메시지 저장에는 아래 설정이 필요해요. 환경 변수를 바꾼 뒤에는 개발 서버를 다시 시작해 주세요.
-
-## 배포 순서
-
-1. **Supabase 프로젝트 만들기**: supabase.com에서 새 프로젝트를 만들어요. 서울(ap-northeast-2) 지역을 고르면 빨라요.
-2. **스키마 실행**: SQL Editor에 `schema.sql`을 붙여 넣고 실행해요. 마지막 `insert` 줄은 아직 주석으로 두세요.
-3. **이메일 코드 로그인 켜기**
-   - Authentication > Providers > Email이 켜져 있는지 확인해요.
-   - Authentication > Email Templates > Magic Link 본문에 `{{ .Token }}`을 넣어요. 예: `인증 코드: {{ .Token }}` 이게 없으면 코드 대신 링크만 가요.
-   - 기본 메일 발송은 시간당 몇 통으로 제한돼요. 친구가 많으면 Authentication > SMTP Settings에 Resend나 SendGrid 같은 메일 서비스를 연결해 주세요.
-4. **환경 변수 설정**을 위해 `.env.local`과 호스팅 서비스의 빌드 환경에 `VITE_SUPABASE_URL`과 `VITE_SUPABASE_ANON_KEY`를 입력해요. 각각 프로젝트 URL과 anon 공개 키를 사용해요. 브라우저에 노출되므로 service_role 키는 절대 넣지 마세요. `VITE_CARD_ID`는 아래에서 만들 카드 ID와 같아야 해요. 기본값은 `christmas-2026`이에요.
-5. **빌드 및 배포**는 `npm run build`로 생성한 `dist/` 폴더를 정적 호스팅에 올리면 돼요. `npm run preview`로 배포 전에 확인할 수 있어요.
-6. **사이트 주소 등록**: Authentication > URL Configuration의 Site URL에 배포한 주소를 넣어요.
-7. **카드 주인 등록**: 배포한 페이지에서 내 이메일로 한 번 로그인한 뒤 Authentication > Users에서 내 UID를 복사해요. `schema.sql` 맨 아래 `insert` 줄에 넣어 실행하면 그 계정이 카드 주인이 돼요.
-8. **링크 미리보기**: `index.html`의 `og:image`, `og:url`에 있는 `YOUR-DOMAIN`을 실제 주소로 바꾸고 1200×630 크기의 `og.png`를 `public/og.png`로 저장한 뒤 다시 빌드해요. 카카오톡은 미리보기를 캐시하니 바꾼 뒤에는 카카오 공유 디버거에서 캐시를 지워 주세요.
-
-## 배포 전에 확인할 것
-
-- **카카오톡 안에서 열기**: 카톡 인앱 브라우저에서 메일 앱으로 넘어가면 로그인이 풀리는 일이 많아서 링크 대신 코드 입력 방식을 썼어요. 코드는 메일 앱에서 확인하고 카톡 화면으로 돌아와 입력하면 돼요.
-- **두 계정으로 시험하기**: 주인 계정과 친구 계정으로 각각 로그인해서 친구 화면에 다른 사람의 메시지 내용이 보이지 않는지 확인해 주세요. 주인 메뉴의 "친구 화면으로 보기"는 화면만 가리는 기능이라 실제 권한 확인은 다른 계정으로 해야 해요.
-- **개인정보**: 로그인에 이메일을 받아요. 친구들에게 이메일은 로그인에만 쓴다고 알려 주고, 크리스마스가 지나면 Supabase에서 프로젝트를 지우거나 Authentication > Users를 정리해 주세요.
-- **스팸**: 한 계정당 메시지는 하나만 저장돼요. 이메일만 있으면 계정을 만들 수 있으니 주소가 널리 퍼질 것 같으면 Authentication > Attack Protection에서 CAPTCHA를 켜 주세요. 부적절한 메시지는 주인이 지울 수 있어요.
-- **열린 문 상태**: 어떤 문을 열었는지는 기기마다 브라우저에 저장돼요. 메시지는 계정에 저장돼서 어느 기기에서든 보여요.
+공개 배포 전에는 서로 다른 브라우저로 메시지 공개 범위를 확인하고 익명 가입과 메일 발송 요청 한도를 점검하세요.

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { DoorClaim } from '../types';
 
 interface OwnerMenuProps {
@@ -61,10 +62,40 @@ export function OwnerMenu({
           {locked ? '메시지 다시 받기' : '메시지 받기 마감하기'}
         </button>
       </div>
-      <p className="otip">
-        친구들에게 이 페이지 주소를 보내 주세요. 친구는 이메일 코드로 로그인한
-        뒤 메시지를 남길 수 있어요. 이 메뉴는 카드 주인에게만 보여요.
-      </p>
+      <p className="otip">친구는 로그인 없이 바로 메시지를 남길 수 있어요.</p>
+    </section>
+  );
+}
+
+export function ShareCard({ url }: { url: string }) {
+  const [result, setResult] = useState('');
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url);
+      setResult('공유 링크를 복사했어요.');
+    } catch {
+      setResult('주소를 직접 복사해 주세요.');
+    }
+  }
+  return (
+    <section className="owner" aria-label="친구 초대">
+      <div className="row">
+        <button className="btn" type="button" onClick={copy}>
+          친구 초대 링크 복사
+        </button>
+        <a className="card-link" href={url}>
+          친구용 카드 열기
+        </a>
+      </div>
+      {result && <p role="status">{result}</p>}
+      {result.startsWith('주소') && (
+        <input
+          aria-label="공유 링크"
+          readOnly
+          value={url}
+          onFocus={(e) => e.target.select()}
+        />
+      )}
     </section>
   );
 }

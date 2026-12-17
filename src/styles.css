@@ -713,8 +713,16 @@ textarea {
   flex: 1 1 auto;
 }
 
+.change-email {
+  color: light-dark(#116044, #9addbd);
+}
+
 .danger {
   color: #b0151f;
+}
+
+.change-email,
+.danger {
   text-decoration: underline;
   text-underline-offset: 3px;
   min-height: 44px;
@@ -770,4 +778,9 @@ textarea {
   padding: 10px 12px;
   font-size: 14px;
   margin: 0 0 6px;
+}
+
+.card-link {
+  color: var(--ink);
+  text-underline-offset: 3px;
 }

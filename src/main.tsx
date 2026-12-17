@@ -6,18 +6,17 @@ import { AccountFooter, AuthSection } from './components/AuthSection';
 import { CardModal } from './components/CardModal';
 import { GiftTagsSection } from './components/GiftTagsSection';
 import { Header } from './components/Header';
-import { OwnerMenu } from './components/OwnerMenu';
+import { OwnerMenu, ShareCard } from './components/OwnerMenu';
 import { DOOR_LAYOUTS, getTodayAdventDay } from './constants';
 import { useAdventCard } from './hooks/useAdventCard';
 import type { ModalTarget } from './types';
+import { ownerPage } from './config';
 import './styles.css';
 
 function App() {
   const card = useAdventCard();
   const [target, setTarget] = useState<ModalTarget>(null);
   const doors = useRef<Record<number, HTMLButtonElement | null>>({});
-  const auth = useRef<HTMLElement>(null);
-  const email = useRef<HTMLInputElement>(null);
   const timer = useRef<number | undefined>(undefined);
 
   function selectDoor(day: number) {
@@ -30,14 +29,35 @@ function App() {
     timer.current = window.setTimeout(() => setTarget(day), 560);
   }
 
+  if (ownerPage && !card.isOwner) {
+    return (
+      <main>
+        <Header owner />
+        {!card.loaded ? (
+          <p role="status">{card.status}</p>
+        ) : card.uid ? (
+          <>
+            <p role="status">{card.status}</p>
+            <AccountFooter email={card.email} onSignOut={card.signOut} />
+          </>
+        ) : (
+          <AuthSection onSendOtp={card.sendOtp} onVerifyOtp={card.verifyOtp} />
+        )}
+      </main>
+    );
+  }
+
   return (
     <main>
-      <Header />
+      <Header owner={card.isOwner} />
+      {card.isOwner && <ShareCard url={card.shareUrl} />}
       <AdventHouse
         {...card}
         today={getTodayAdventDay()}
         onSelectDoor={selectDoor}
-        setDoorRef={(day, element) => { doors.current[day] = element; }}
+        setDoorRef={(day, element) => {
+          doors.current[day] = element;
+        }}
       />
       <ActionBar
         totalCount={card.claims.length}
@@ -47,7 +67,10 @@ function App() {
         onOpenMyDoor={() => {
           const day = card.mineClaim?.door;
           if (!day) return;
-          doors.current[day]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          doors.current[day]?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center',
+          });
           selectDoor(day);
         }}
         onToggleAll={() => {
@@ -55,15 +78,6 @@ function App() {
           card.toggleAllDoors();
         }}
       />
-      {!card.uid && (
-        <AuthSection
-          sectionRef={auth}
-          emailInputRef={email}
-          initialEmail={card.email}
-          onSendOtp={card.sendOtp}
-          onVerifyOtp={card.verifyOtp}
-        />
-      )}
       <GiftTagsSection
         {...card}
         canTag={card.canWrite && card.freeDoorsCount === 0 && !card.mineClaim}
@@ -77,7 +91,14 @@ function App() {
           onToggleLock={card.toggleLock}
         />
       )}
-      {card.uid && <AccountFooter email={card.email} onSignOut={card.signOut} />}
+      {card.isOwner && (
+        <AccountFooter email={card.email} onSignOut={card.signOut} />
+      )}
+      {!ownerPage && (
+        <a className="card-link" href="?owner=1">
+          내 카드 만들기 · 주인 로그인
+        </a>
+      )}
       <CardModal
         {...card}
         target={target}
@@ -88,11 +109,6 @@ function App() {
           card.closeDoor(day);
           setTarget(null);
           doors.current[day]?.focus();
-        }}
-        onGoLogin={() => {
-          setTarget(null);
-          auth.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          email.current?.focus({ preventScroll: true });
         }}
       />
     </main>

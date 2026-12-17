@@ -1,4 +1,4 @@
-export function Header() {
+export function Header({ owner = false }: { owner?: boolean }) {
   return (
     <header>
       <svg
@@ -46,8 +46,9 @@ export function Header() {
         <span>친구들과 함께 쓰는 카드</span>
       </div>
       <p className="lead">
-        마음에 드는 칸을 하나 골라 문을 열고 올해 고마웠던 마음을 적어 주세요.
-        남긴 메시지는 나와 카드 주인만 볼 수 있어요.
+        {owner
+          ? '내 카드 링크를 보내 친구들의 크리스마스 메시지를 받아 보세요.'
+          : '마음에 드는 칸을 골라 고마웠던 마음을 적어 주세요. 남긴 메시지는 나와 카드 주인만 볼 수 있어요.'}
       </p>
     </header>
   );

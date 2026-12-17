@@ -10,8 +10,8 @@ create table if not exists public.cards (
 );
 alter table public.cards enable row level security;
 
-create policy "cards: 누구나 읽기" on public.cards
-  for select using (true);
+create policy "cards: 본인 카드만 조회" on public.cards
+  for select using (owner_id = auth.uid());
 create policy "cards: 주인만 수정" on public.cards
   for update using (owner_id = auth.uid()) with check (owner_id = auth.uid());
 
@@ -93,6 +93,40 @@ create policy "card_seen: 본인만" on public.card_seen
 -- 5. 실시간 반영 (RLS를 따르므로 친구는 자기 메시지, 주인은 전체 변경만 받아요)
 alter publication supabase_realtime add table public.messages;
 
--- 6. 카드 만들기: 카드 주인이 사이트에서 한 번 로그인한 뒤 실행해 주세요.
---    Authentication > Users에서 내 계정의 UID를 복사해 아래에 넣어 주세요.
--- insert into public.cards (id, owner_id) values ('christmas-2026', '여기에-내-UID');
+-- Data API에서 앱이 사용하는 작업만 허용하고 행별 접근은 RLS로 제한해요.
+grant select on public.cards to anon, authenticated;
+grant update (locked) on public.cards to authenticated;
+grant select, insert, update, delete on public.messages to authenticated;
+grant select, insert, update on public.card_seen to authenticated;
+grant execute on function public.is_card_owner(text), public.card_is_open(text) to authenticated;
+
+-- 인증된 이메일 계정마다 카드 하나를 만들고 기존 카드는 그대로 사용해요.
+create unique index if not exists cards_one_per_owner on public.cards(owner_id);
+
+
+create or replace function public.my_advent_card()
+returns table (id text, locked boolean)
+language plpgsql security definer set search_path = '' as $$
+declare
+  account uuid := auth.uid();
+begin
+  if not exists (select 1 from auth.users u where u.id = account
+    and not u.is_anonymous and u.email_confirmed_at is not null and u.email is not null)
+  then
+    raise exception 'Verified email required' using errcode = '42501';
+  end if;
+  insert into public.cards (id, owner_id) values (gen_random_uuid()::text, account)
+    on conflict (owner_id) do nothing;
+  return query select c.id, c.locked from public.cards c where c.owner_id = account;
+end;
+$$;
+revoke all on function public.my_advent_card() from public, anon;
+grant execute on function public.my_advent_card() to authenticated;
+
+create or replace function public.shared_advent_card(card text)
+returns table (id text, locked boolean)
+language sql stable security definer set search_path = '' as $$
+  select c.id, c.locked from public.cards c where c.id = card;
+$$;
+revoke all on function public.shared_advent_card(text) from public;
+grant execute on function public.shared_advent_card(text) to anon, authenticated;

@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RealtimeChannel, Session } from '@supabase/supabase-js';
-import { CONFIG, getSupabaseClient } from '../config';
+import { getSupabaseClient, ownerPage, sharedCardId } from '../config';
 import { cleanNote, DOOR_LAYOUTS, type RawMessageRow } from '../constants';
 import type { DoorClaim, MessageNote, SaveMessageInput } from '../types';
 
-const CONFIG_ERROR = 'Supabase 설정이 필요해요. 환경 변수에 프로젝트 주소와 공개 키를 넣어 주세요.';
-const OPENED_STORAGE_KEY = `advent-open-${CONFIG.card}`;
-const SEEN_STORAGE_KEY = `advent-seen-${CONFIG.card}`;
-
+const CONFIG_ERROR =
+  'Supabase 설정이 필요해요. 환경 변수에 프로젝트 주소와 공개 키를 넣어 주세요.';
 interface CardDoorRpcRow {
   id: string;
   door: number | string | null;
@@ -16,14 +14,16 @@ interface CardDoorRpcRow {
   mine: boolean | null;
 }
 
-const readInitialOpened = (): Set<number> => {
+const readInitialOpened = (id: string): Set<number> => {
   try {
-    const raw = localStorage.getItem(OPENED_STORAGE_KEY);
+    const raw = localStorage.getItem(`advent-open-${id}`);
     if (!raw) return new Set();
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed)) {
       return new Set(
-        parsed.map((item) => Number(item)).filter((n) => Number.isInteger(n) && n >= 1 && n <= 24)
+        parsed
+          .map((item) => Number(item))
+          .filter((n) => Number.isInteger(n) && n >= 1 && n <= 24)
       );
     }
   } catch {
@@ -32,16 +32,17 @@ const readInitialOpened = (): Set<number> => {
   return new Set();
 };
 
-const persistOpened = (opened: Set<number>): void => {
+const persistOpened = (id: string, opened: Set<number>): void => {
   try {
-    localStorage.setItem(OPENED_STORAGE_KEY, JSON.stringify([...opened]));
+    localStorage.setItem(`advent-open-${id}`, JSON.stringify([...opened]));
   } catch {
     // Ignore storage access errors
   }
 };
 
 export function useAdventCard() {
-  const [opened, setOpened] = useState<Set<number>>(readInitialOpened);
+  const [opened, setOpened] = useState<Set<number>>(() => new Set());
+  const cardId = useRef('');
   const [uid, setUid] = useState<string | null>(null);
   const [email, setEmail] = useState<string>('');
   const [isOwner, setIsOwner] = useState<boolean>(false);
@@ -62,32 +63,35 @@ export function useAdventCard() {
     const sb = getSupabaseClient();
     if (!sb) return;
 
+    const requestCard = cardId.current;
     const activeUid = overrideUid !== undefined ? overrideUid : uidRef.current;
 
     const [doorsRes, messagesRes] = await Promise.all([
-      sb.rpc('card_doors', { c: CONFIG.card }),
+      sb.rpc('card_doors', { c: cardId.current }),
       activeUid
         ? sb
             .from('messages')
             .select('id,door,text,name,ink,font')
-            .eq('card_id', CONFIG.card)
+            .eq('card_id', cardId.current)
         : Promise.resolve({ data: [] as RawMessageRow[], error: null }),
     ]);
 
-    if (doorsRes.error) {
+    if (activeUid !== uidRef.current || requestCard !== cardId.current) return;
+    if (doorsRes.error || messagesRes.error) {
+      setLoaded(true);
       setStatus('메시지를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.');
       return;
     }
 
-    const nextClaims: DoorClaim[] = ((doorsRes.data as CardDoorRpcRow[] | null) || []).map(
-      (row) => ({
-        id: row.id,
-        door: Number(row.door) || 0,
-        at: row.created_at ? Date.parse(row.created_at) || 0 : 0,
-        edited: row.updated_at ? Date.parse(row.updated_at) || 0 : 0,
-        mine: Boolean(row.mine),
-      })
-    );
+    const nextClaims: DoorClaim[] = (
+      (doorsRes.data as CardDoorRpcRow[] | null) || []
+    ).map((row) => ({
+      id: row.id,
+      door: Number(row.door) || 0,
+      at: row.created_at ? Date.parse(row.created_at) || 0 : 0,
+      edited: row.updated_at ? Date.parse(row.updated_at) || 0 : 0,
+      mine: Boolean(row.mine),
+    }));
 
     const nextNotes: Record<string, MessageNote> = {};
     ((messagesRes.data as RawMessageRow[] | null) || []).forEach((row) => {
@@ -107,26 +111,44 @@ export function useAdventCard() {
       const nextUid = session?.user?.id || null;
       uidRef.current = nextUid;
       setUid(nextUid);
-      if (session?.user?.email) {
-        setEmail(session.user.email);
+      setIsOwner(false);
+      setNotes({});
+      setClaims([]);
+      setCardOk(false);
+      cardOkRef.current = false;
+      setLoaded(false);
+      setStatus('카드를 불러오고 있어요.');
+      setEmail(session?.user.email || '');
+      cardId.current = '';
+      if (channelRef.current) {
+        void sb.removeChannel(channelRef.current);
+        channelRef.current = null;
       }
-
-      const cardRes = await sb
-        .from('cards')
-        .select('owner_id,locked')
-        .eq('id', CONFIG.card)
-        .maybeSingle();
-
-      if (cardRes.error || !cardRes.data) {
-        cardOkRef.current = false;
-        setCardOk(false);
-        setIsOwner(false);
-        setStatus('카드를 찾지 못했어요. 받은 주소가 맞는지 확인해 주세요.');
+      if (ownerPage && !nextUid) {
+        setLoaded(true);
+        setStatus('');
         return;
       }
-
-      const ownerFlag = Boolean(nextUid && cardRes.data.owner_id === nextUid);
-      const lockedFlag = Boolean(cardRes.data.locked);
+      const cardRes = ownerPage
+        ? await sb.rpc('my_advent_card').single()
+        : await sb
+            .rpc('shared_advent_card', { card: sharedCardId })
+            .maybeSingle();
+      if (uidRef.current !== nextUid) return;
+      const current = cardRes.data as { id: string; locked: boolean } | null;
+      if (cardRes.error || !current) {
+        setLoaded(true);
+        setStatus(
+          cardRes.error
+            ? '카드를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
+            : '카드를 찾을 수 없어요. 공유 링크를 확인해 주세요.'
+        );
+        return;
+      }
+      cardId.current = current.id;
+      setOpened(readInitialOpened(current.id));
+      const ownerFlag = ownerPage && Boolean(nextUid);
+      const lockedFlag = current.locked;
 
       cardOkRef.current = true;
       setCardOk(true);
@@ -136,16 +158,17 @@ export function useAdventCard() {
 
       let seenTimestamp = 0;
       try {
-        seenTimestamp = Number(localStorage.getItem(SEEN_STORAGE_KEY)) || 0;
+        seenTimestamp =
+          Number(localStorage.getItem(`advent-seen-${cardId.current}`)) || 0;
       } catch {
         // Ignore storage errors
       }
 
-      if (nextUid) {
+      if (ownerFlag && nextUid) {
         const seenRes = await sb
           .from('card_seen')
           .select('seen_at')
-          .eq('card_id', CONFIG.card)
+          .eq('card_id', cardId.current)
           .maybeSingle();
         if (seenRes.data?.seen_at) {
           seenTimestamp = Math.max(
@@ -156,19 +179,24 @@ export function useAdventCard() {
       }
       setLastSeen(seenTimestamp);
 
+      if (uidRef.current !== nextUid) return;
       await load(nextUid);
+      if (uidRef.current !== nextUid) return;
 
       try {
-        localStorage.setItem(SEEN_STORAGE_KEY, String(Date.now()));
+        localStorage.setItem(
+          `advent-seen-${cardId.current}`,
+          String(Date.now())
+        );
       } catch {
         // Ignore storage errors
       }
 
-      if (nextUid) {
+      if (ownerFlag && nextUid) {
         void sb
           .from('card_seen')
           .upsert({
-            card_id: CONFIG.card,
+            card_id: cardId.current,
             user_id: nextUid,
             seen_at: new Date().toISOString(),
           })
@@ -180,23 +208,18 @@ export function useAdventCard() {
           ? '카드 주인이라 모든 메시지를 볼 수 있어요.'
           : lockedFlag
             ? '메시지 받기가 마감된 카드예요.'
-            : nextUid
-              ? ''
-              : '로그인하면 메시지를 남길 수 있어요.'
+            : ''
       );
 
-      if (channelRef.current) {
-        void sb.removeChannel(channelRef.current);
-      }
       channelRef.current = sb
-        .channel(`msgs-${CONFIG.card}`)
+        .channel(`msgs-${cardId.current}`)
         .on(
           'postgres_changes',
           {
             event: '*',
             schema: 'public',
             table: 'messages',
-            filter: `card_id=eq.${CONFIG.card}`,
+            filter: `card_id=eq.${cardId.current}`,
           },
           () => {
             void load();
@@ -227,9 +250,9 @@ export function useAdventCard() {
       data: { subscription },
     } = sb.auth.onAuthStateChange((_event, session) => {
       const nextUid = session?.user?.id || null;
-      if (nextUid !== uidRef.current) {
+      if (_event !== 'INITIAL_SESSION' && nextUid !== uidRef.current) {
         window.setTimeout(() => {
-          if (!cancelled) {
+          if (!cancelled && nextUid !== uidRef.current) {
             void onAuth(session);
           }
         }, 0);
@@ -275,7 +298,7 @@ export function useAdventCard() {
   }, [claims]);
 
   const freeDoorsCount = 24 - Object.keys(byDoor).length;
-  const canWrite = Boolean(uid && cardOk && !locked);
+  const canWrite = loaded && cardOk && !locked;
   const mineClaim = useMemo(
     () => claims.find((claim) => claim.mine) ?? null,
     [claims]
@@ -294,9 +317,9 @@ export function useAdventCard() {
     (claim: DoorClaim | null | undefined): boolean =>
       Boolean(
         claim &&
-          lastSeen > 0 &&
-          !claim.mine &&
-          Math.max(claim.at, claim.edited) > lastSeen
+        lastSeen > 0 &&
+        !claim.mine &&
+        Math.max(claim.at, claim.edited) > lastSeen
       ),
     [lastSeen]
   );
@@ -306,7 +329,7 @@ export function useAdventCard() {
       if (prev.has(day)) return prev;
       const next = new Set(prev);
       next.add(day);
-      persistOpened(next);
+      persistOpened(cardId.current, next);
       return next;
     });
   }, []);
@@ -316,7 +339,7 @@ export function useAdventCard() {
       if (!prev.has(day)) return prev;
       const next = new Set(prev);
       next.delete(day);
-      persistOpened(next);
+      persistOpened(cardId.current, next);
       return next;
     });
   }, []);
@@ -327,7 +350,7 @@ export function useAdventCard() {
         prev.size >= 24
           ? new Set<number>()
           : new Set<number>(DOOR_LAYOUTS.map((item) => item.day));
-      persistOpened(next);
+      persistOpened(cardId.current, next);
       return next;
     });
   }, []);
@@ -337,17 +360,34 @@ export function useAdventCard() {
       input: SaveMessageInput
     ): Promise<{ ok: boolean; errorMessage?: string }> => {
       const sb = getSupabaseClient();
-      if (!sb || !uid) {
+      if (!sb || !canWrite) {
         return {
           ok: false,
-          errorMessage: '메시지를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.',
+          errorMessage:
+            '메시지를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.',
         };
       }
 
+      let author = uid;
+      if (!author && !ownerPage) {
+        const { data, error } = await sb.auth.signInAnonymously();
+        if (error || !data.session) {
+          return {
+            ok: false,
+            errorMessage:
+              '메시지를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.',
+          };
+        }
+        author = data.session.user.id;
+        uidRef.current = author;
+        setUid(author);
+      }
+      if (!author) return { ok: false, errorMessage: '주인 인증이 필요해요.' };
+
       const { error } = await sb.from('messages').upsert(
         {
-          card_id: CONFIG.card,
-          user_id: uid,
+          card_id: cardId.current,
+          user_id: author,
           ...input,
         },
         { onConflict: 'card_id,user_id' }
@@ -370,7 +410,7 @@ export function useAdventCard() {
       await load();
       return { ok: true };
     },
-    [load, openDoor, uid]
+    [canWrite, load, openDoor, uid]
   );
 
   const removeMessage = useCallback(
@@ -417,7 +457,7 @@ export function useAdventCard() {
     const { error } = await sb
       .from('cards')
       .update({ locked: nextLocked })
-      .eq('id', CONFIG.card);
+      .eq('id', cardId.current);
 
     if (error) {
       setStatus('설정을 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요.');
@@ -443,18 +483,20 @@ export function useAdventCard() {
           errorMessage: CONFIG_ERROR,
         };
       }
-      setEmail(targetEmail);
       const { error } = await sb.auth.signInWithOtp({
         email: targetEmail,
-        options: { shouldCreateUser: true },
+        options: {
+          shouldCreateUser: true,
+          emailRedirectTo: new URL('?owner=1', window.location.href).href,
+        },
       });
       if (error) {
         return {
           ok: false,
           errorMessage:
             error.status === 429
-              ? '코드를 너무 자주 요청했어요. 1분 뒤 다시 시도해 주세요.'
-              : '코드를 보내지 못했어요. 이메일 주소를 확인해 주세요.',
+              ? '메일 요청 한도에 도달했어요. 잠시 후 다시 시도해 주세요.'
+              : '인증 메일을 보내지 못했어요. 이메일 주소를 확인해 주세요.',
         };
       }
       return { ok: true };
@@ -498,6 +540,12 @@ export function useAdventCard() {
   }, []);
 
   return {
+    shareUrl: isOwner
+      ? new URL(
+          '?card=' + encodeURIComponent(cardId.current),
+          window.location.href
+        ).href
+      : '',
     opened,
     uid,
     email,
