@@ -22,3 +22,10 @@
 5. 두 Google 계정으로 각각 로그인해 서로 다른 공유 링크가 만들어지는지 확인해요. 친구용 링크에서는 별도 익명 세션을 사용해요.
 
 [Supabase Google 로그인 설정](https://supabase.com/docs/guides/auth/social-login/auth-google) · [Google 사용자 공개 범위](https://support.google.com/cloud/answer/15549945)
+
+## QA 실행
+
+- 처음에는 `npm ci`와 `npx playwright install chromium webkit`을 실행해요.
+- `npm test`로 메모리 내 PostgreSQL에서 `schema.sql`의 권한과 제약을 검사하고 Chromium과 WebKit에서 카드 흐름과 접근성을 검사해요. 브라우저 테스트는 전용 포트 5293에서 테스트용 인증과 API 응답을 사용해요. 실제 Google 계정 인증과 운영 데이터 변경은 포함하지 않아요.
+- `npm run qa:design`으로 `~/Documents/qa_automation-1`을 실행해요. 다른 위치라면 `QA_ENGINE`으로 지정해요. 자동 수정은 임시 복사본에서만 실행하며 밝은 테마와 어두운 테마의 Excel 보고서를 `qa-reports/`에 저장해요. Figma 항목은 코드 기반 오프라인 스냅샷으로 실제 디자인 파일과의 일치 여부는 확인하지 않아요.
+- `npm run build`로 타입 검사와 배포 빌드를 확인해요.

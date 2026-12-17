@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ActionBar } from './components/ActionBar';
 import { AdventHouse } from './components/AdventHouse';
@@ -39,8 +39,14 @@ function CalendarPreview() {
 function App() {
   const card = useAdventCard();
   const [target, setTarget] = useState<ModalTarget>(null);
+  const [tagId, setTagId] = useState<string>();
   const doors = useRef<Record<number, HTMLButtonElement | null>>({});
   const timer = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    setTarget(null);
+    return () => window.clearTimeout(timer.current);
+  }, [ownerPage ? card.uid : null]);
 
   function selectDoor(day: number) {
     window.clearTimeout(timer.current);
@@ -72,6 +78,17 @@ function App() {
           )}
         </div>
         <CalendarPreview />
+      </main>
+    );
+  }
+
+  if (!ownerPage && card.loaded && !card.hasCard) {
+    return (
+      <main>
+        <p role="status">{card.status}</p>
+        <a className="card-link" href="?owner=1">
+          내 카드 만들기 · 주인 로그인
+        </a>
       </main>
     );
   }
@@ -110,12 +127,19 @@ function App() {
       <GiftTagsSection
         {...card}
         canTag={card.canWrite && card.freeDoorsCount === 0 && !card.mineClaim}
-        onOpenTagModal={() => setTarget(0)}
+        onOpenTagModal={(id) => {
+          window.clearTimeout(timer.current);
+          setTagId(id);
+          setTarget(0);
+        }}
       />
       {card.isOwner && (
         <OwnerMenu
           {...card}
-          onOpenAllMessages={() => setTarget(-1)}
+          onOpenAllMessages={() => {
+            window.clearTimeout(timer.current);
+            setTarget(-1);
+          }}
           onToggleAsFriend={card.toggleAsFriend}
           onToggleLock={card.toggleLock}
         />
@@ -129,6 +153,8 @@ function App() {
         </a>
       )}
       <CardModal
+        key={ownerPage ? card.uid : null}
+        tagId={target === 0 ? tagId : undefined}
         {...card}
         target={target}
         onSave={card.saveMessage}

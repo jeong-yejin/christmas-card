@@ -6,6 +6,8 @@ import type { DoorClaim, MessageNote, SaveMessageInput } from '../types';
 
 const CONFIG_ERROR =
   'Supabase 설정이 필요해요. 환경 변수에 프로젝트 주소와 공개 키를 넣어 주세요.';
+const LOAD_ERROR = '메시지를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.';
+const CLOSED = '메시지 받기가 마감된 카드예요.';
 interface CardDoorRpcRow {
   id: string;
   door: number | string | null;
@@ -59,14 +61,16 @@ export function useAdventCard() {
   const cardOkRef = useRef<boolean>(false);
   const channelRef = useRef<RealtimeChannel | null>(null);
 
+  const requestId = useRef(0);
   const load = useCallback(async (overrideUid?: string | null) => {
     const sb = getSupabaseClient();
     if (!sb) return;
 
+    const request = ++requestId.current;
     const requestCard = cardId.current;
     const activeUid = overrideUid !== undefined ? overrideUid : uidRef.current;
 
-    const [doorsRes, messagesRes] = await Promise.all([
+    const [doorsRes, messagesRes, metadata] = await Promise.all([
       sb.rpc('card_doors', { c: cardId.current }),
       activeUid
         ? sb
@@ -74,13 +78,30 @@ export function useAdventCard() {
             .select('id,door,text,name,ink,font')
             .eq('card_id', cardId.current)
         : Promise.resolve({ data: [] as RawMessageRow[], error: null }),
+      overrideUid === undefined
+        ? sb.rpc('shared_advent_card', { card: requestCard }).maybeSingle()
+        : null,
     ]);
 
-    if (activeUid !== uidRef.current || requestCard !== cardId.current) return;
-    if (doorsRes.error || messagesRes.error) {
-      setLoaded(true);
-      setStatus('메시지를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.');
+    if (
+      request !== requestId.current ||
+      activeUid !== uidRef.current ||
+      requestCard !== cardId.current
+    )
       return;
+    if (doorsRes.error || messagesRes.error || (metadata && !metadata.data)) {
+      setLoaded(true);
+      setCardOk(false);
+      setStatus(LOAD_ERROR);
+      return false;
+    }
+    setCardOk(true);
+    if (metadata) {
+      const closed = (metadata.data as { locked: boolean }).locked;
+      setLocked(closed);
+      setStatus((prev) =>
+        closed ? CLOSED : prev === CLOSED || prev === LOAD_ERROR ? '' : prev
+      );
     }
 
     const nextClaims: DoorClaim[] = (
@@ -101,6 +122,7 @@ export function useAdventCard() {
     setClaims(nextClaims);
     setNotes(nextNotes);
     setLoaded(true);
+    return true;
   }, []);
 
   const onAuth = useCallback(
@@ -119,6 +141,7 @@ export function useAdventCard() {
       setLoaded(false);
       setStatus('카드를 불러오고 있어요.');
       setEmail(session?.user.email || '');
+      requestId.current++;
       cardId.current = '';
       if (channelRef.current) {
         void sb.removeChannel(channelRef.current);
@@ -155,7 +178,6 @@ export function useAdventCard() {
       const lockedFlag = current.locked;
 
       cardOkRef.current = true;
-      setCardOk(true);
       setIsOwner(ownerFlag);
       setLocked(lockedFlag);
       setAsFriend(false);
@@ -181,11 +203,16 @@ export function useAdventCard() {
           );
         }
       }
+      if (uidRef.current !== nextUid) return;
       setLastSeen(seenTimestamp);
-
-      if (uidRef.current !== nextUid) return;
-      await load(nextUid);
-      if (uidRef.current !== nextUid) return;
+      setStatus(
+        ownerFlag
+          ? '카드 주인이라 모든 메시지를 볼 수 있어요.'
+          : lockedFlag
+            ? CLOSED
+            : ''
+      );
+      if (!(await load(nextUid)) || uidRef.current !== nextUid) return;
 
       try {
         localStorage.setItem(
@@ -206,14 +233,6 @@ export function useAdventCard() {
           })
           .then(() => {});
       }
-
-      setStatus(
-        ownerFlag
-          ? '카드 주인이라 모든 메시지를 볼 수 있어요.'
-          : lockedFlag
-            ? '메시지 받기가 마감된 카드예요.'
-            : ''
-      );
 
       channelRef.current = sb
         .channel(`msgs-${cardId.current}`)
@@ -498,7 +517,9 @@ export function useAdventCard() {
   const signOut = useCallback(async () => {
     const sb = getSupabaseClient();
     if (!sb) return;
-    await sb.auth.signOut();
+    const { error } = await sb.auth.signOut();
+    if (error)
+      setStatus('로그아웃하지 못했어요. 연결을 확인하고 다시 시도해 주세요.');
   }, []);
 
   return {
@@ -509,6 +530,7 @@ export function useAdventCard() {
         ).href
       : '',
     opened,
+    hasCard: Boolean(cardId.current),
     uid,
     email,
     isOwner,

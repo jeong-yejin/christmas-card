@@ -1,15 +1,82 @@
 :root {
   color-scheme: light dark;
   --bg: light-dark(#fbeed6, #14221a);
-  --ink: light-dark(#3a1a14, #f6e8cf);
-  --muted: light-dark(#8a6a52, #b9c4b2);
+  --ink: light-dark(var(--cocoa), #f6e8cf);
+  --muted: light-dark(var(--caption), #b9c4b2);
   --red: #e3303b;
   --red2: #c81e2a;
   --wall: #b0151f;
-  --green: light-dark(#11743f, #45c27a);
+  --green: light-dark(var(--action), #45c27a);
   --gold: #ffd23f;
   --line: #3a1214;
   --paper: #fff8ea;
+  --action: #11743f;
+  --blush: #ffd9d2;
+  --bronze: #86592f;
+  --caption: #79583f;
+  --champagne: #d9b98a;
+  --cocoa: #3a1a14;
+  --coral: #ff848a;
+  --field-border: #d9b6a0;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-15: 15px;
+  --fs-16: 16px;
+  --fs-17: 17px;
+  --fs-18: 18px;
+  --fs-20: 20px;
+  --fs-21: 21px;
+  --fs-22: 22px;
+  --fs-24: 24px;
+  --fs-26: 26px;
+  --fs-40: 40px;
+  --fs-68: 68px;
+  --fs-72: 72px;
+  --fs-86: 86px;
+  --fw-regular: 400;
+  --google-border: #747775;
+  --google-hover: #f3f6fc;
+  --google-text: #1f1f1f;
+  --label: #6a4a36;
+  --mint: #9af5b9;
+  --note-border: #e3b9a4;
+  --number: var(--white);
+  --peach: #fde9d3;
+  --plaque: #d61f2c;
+  --r-4: 4px;
+  --r-8: 8px;
+  --r-10: 10px;
+  --r-12: 12px;
+  --r-14: 14px;
+  --r-18: 18px;
+  --r-22: 22px;
+  --r-24: 24px;
+  --r-99: 99px;
+  --recess: #8f0f18;
+  --ribbon: #c01826;
+  --s-2: 2px;
+  --s-3: 3px;
+  --s-4: 4px;
+  --s-5: 5px;
+  --s-6: 6px;
+  --s-7: 7px;
+  --s-8: 8px;
+  --s-9: 9px;
+  --s-10: 10px;
+  --s-12: 12px;
+  --s-14: 14px;
+  --s-16: 16px;
+  --s-18: 18px;
+  --s-20: 20px;
+  --s-22: 22px;
+  --s-24: 24px;
+  --s-28: 28px;
+  --s-32: 32px;
+  --s-40: 40px;
+  --s-48: 48px;
+  --s-64: 64px;
+  --s-80: 80px;
+  --white: #fff;
   --disp: Jua, "Gowun Dodum", system-ui, sans-serif;
 }
 
@@ -54,7 +121,7 @@ input:focus-visible {
 main {
   max-width: 620px;
   margin: 0 auto;
-  padding: 22px 16px 48px;
+  padding: var(--s-22) var(--s-16) var(--s-48);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -69,12 +136,12 @@ main {
 /* Header */
 header {
   position: relative;
-  padding: 6px 0 0;
+  padding: var(--s-6) 0 0;
 }
 
 h1 {
   margin: 0;
-  font: 400 clamp(54px, 17vw, 106px) / 0.98 var(--disp);
+  font: 400 clamp(42px, 15vw, 92px) / 0.98 var(--disp);
   letter-spacing: -0.01em;
 }
 
@@ -92,10 +159,10 @@ h1 .b {
 .yr {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 10px 0 4px;
+  gap: var(--s-8);
+  margin: var(--s-10) 0 var(--s-4);
   font: 400 22px/1.1 var(--disp);
-  color: light-dark(#b88a5c, #d9b98a);
+  color: light-dark(var(--bronze), var(--champagne));
 }
 
 .yr i {
@@ -120,9 +187,9 @@ h1 .b {
 }
 
 .lead {
-  margin: 2px 0 0;
+  margin: var(--s-2) 0 0;
   color: var(--muted);
-  font-size: 15px;
+  font-size: var(--fs-15);
   max-width: 34em;
 }
 
@@ -134,7 +201,7 @@ h1 .b {
 /* House & Roof */
 .house {
   position: relative;
-  margin-top: 18px;
+  margin-top: var(--s-18);
 }
 
 .roof-area {
@@ -147,7 +214,7 @@ h1 .b {
   display: block;
   width: 100%;
   height: auto;
-  margin-bottom: -3px;
+  margin-bottom: calc(-1 * var(--s-3));
   position: relative;
   z-index: 1;
 }
@@ -159,7 +226,7 @@ h1 .b {
   transform: translateX(-50%);
   width: 44%;
   z-index: 2;
-  background: #d61f2c;
+  background: var(--plaque);
   border: 2.5px solid var(--line);
   text-align: center;
   padding: 4% 0 0;
@@ -168,10 +235,10 @@ h1 .b {
 
 .plaque small {
   position: absolute;
-  left: 6px;
-  top: 4px;
+  left: var(--s-6);
+  top: var(--s-4);
   font: 700 10px/1 system-ui;
-  color: #fff;
+  color: var(--white);
   letter-spacing: 0.05em;
 }
 
@@ -187,33 +254,33 @@ h1 .b {
   content: "25";
   position: absolute;
   inset: 0;
-  color: #d61f2c;
+  color: var(--plaque);
   -webkit-text-stroke: 2px var(--line);
 }
 
 .plaque .th {
   position: absolute;
-  right: 8px;
+  right: var(--s-8);
   top: 42%;
   font: 700 13px/1 system-ui;
-  color: var(--line);
+  color: var(--white);
 }
 
 .plaque .tag {
   display: block;
   margin-top: 6%;
-  background: #c01826;
+  background: var(--ribbon);
   border-top: 2.5px solid var(--line);
-  color: #5fe08a;
+  color: var(--mint);
   font: 800 clamp(9px, 2.6cqw, 15px) / 1 system-ui;
   letter-spacing: 0.06em;
-  padding: 6px 0;
+  padding: var(--s-6) 0;
 }
 
 .plaque .snow {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle, #fff 1.2px, transparent 1.6px) 0 0 / 22px
+  background: radial-gradient(circle, var(--white) 1.2px, transparent 1.6px) 0 0 / 22px
     18px;
   opacity: 0.85;
   pointer-events: none;
@@ -225,11 +292,11 @@ h1 .b {
   background: var(--wall);
   border: 2.5px solid var(--line);
   border-top: 0;
-  padding: 8px;
+  padding: var(--s-8);
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   grid-template-rows: repeat(7, minmax(0, 1fr));
-  gap: 7px;
+  gap: var(--s-7);
   aspect-ratio: 6 / 7.1;
 }
 
@@ -246,7 +313,7 @@ h1 .b {
 .cell {
   position: absolute;
   inset: 0;
-  background: #8f0f18;
+  background: var(--recess);
   border: 2px solid var(--line);
   display: grid;
   place-items: center;
@@ -274,14 +341,14 @@ h1 .b {
 
 .cell .nm {
   position: absolute;
-  left: 3px;
-  right: 3px;
-  bottom: 3px;
+  left: var(--s-3);
+  right: var(--s-3);
+  bottom: var(--s-3);
   background: var(--paper);
-  color: #3a1a14;
-  border-radius: 4px;
+  color: var(--cocoa);
+  border-radius: var(--r-4);
   font: 700 11px/1.25 Gaegu, system-ui;
-  padding: 2px 3px;
+  padding: var(--s-2) var(--s-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -293,7 +360,7 @@ h1 .b {
 
 .cell.empty .nm {
   background: transparent;
-  color: #ffd9d2;
+  color: var(--blush);
   font: 500 10px/1.2 "Gowun Dodum", system-ui;
 }
 
@@ -304,7 +371,7 @@ h1 .b {
   transform-origin: 0 50%;
   transition: transform 0.7s cubic-bezier(0.3, 1.35, 0.5, 1);
   transform-style: preserve-3d;
-  background: var(--c, #e3303b);
+  background: var(--c, var(--red));
   border: 2px solid var(--line);
   display: grid;
   place-items: center;
@@ -318,18 +385,18 @@ h1 .b {
   top: 50%;
   width: 14px;
   height: 14px;
-  margin-top: -7px;
+  margin-top: calc(-1 * var(--s-7));
   border-radius: 50%;
   background: var(--wall);
   border: 2px solid var(--line);
 }
 
 .flap::before {
-  left: -9px;
+  left: calc(-1 * var(--s-9));
 }
 
 .flap::after {
-  right: -9px;
+  right: calc(-1 * var(--s-9));
 }
 
 .door.tall .flap::before,
@@ -339,27 +406,27 @@ h1 .b {
 
 .num {
   font: 400 clamp(17px, 5vw, 30px) / 1 var(--disp);
-  color: #fff3dc;
+  color: var(--number);
   text-shadow: 0 2px 0 rgba(58, 18, 20, 0.35);
 }
 
 .door.big .num {
-  font-size: clamp(40px, 12vw, 72px);
+  font-size: clamp(var(--fs-40), 12vw, var(--fs-72));
 }
 
 .flap .sp {
   position: absolute;
-  right: 6px;
-  top: 6px;
+  right: var(--s-6);
+  top: var(--s-6);
   width: 14px;
   height: 14px;
-  fill: #fff;
+  fill: var(--white);
 }
 
 .flap .mark {
   position: absolute;
-  left: 5px;
-  bottom: 4px;
+  left: var(--s-5);
+  bottom: var(--s-4);
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -391,13 +458,13 @@ h1 .b {
   content: "오늘";
   position: absolute;
   z-index: 4;
-  top: -9px;
-  right: -4px;
+  top: calc(-1 * var(--s-9));
+  right: calc(-1 * var(--s-4));
   background: var(--gold);
-  color: #3a1a14;
+  color: var(--cocoa);
   font: 700 11px/1 system-ui;
-  padding: 4px 6px;
-  border-radius: 99px;
+  padding: var(--s-4) var(--s-6);
+  border-radius: var(--r-99);
   border: 1.5px solid var(--line);
 }
 
@@ -409,13 +476,13 @@ h1 .b {
 .door .new {
   position: absolute;
   z-index: 4;
-  top: -8px;
-  left: -4px;
-  background: var(--green);
-  color: #fff;
+  top: calc(-1 * var(--s-8));
+  left: calc(-1 * var(--s-4));
+  background: var(--action);
+  color: var(--white);
   font: 700 11px/1 system-ui;
-  padding: 4px 6px;
-  border-radius: 99px;
+  padding: var(--s-4) var(--s-6);
+  border-radius: var(--r-99);
   border: 1.5px solid var(--line);
 }
 
@@ -425,8 +492,8 @@ h1 .b {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-top: 16px;
+  gap: var(--s-10);
+  margin-top: var(--s-16);
 }
 
 .count {
@@ -435,23 +502,23 @@ h1 .b {
 }
 
 .count b {
-  color: var(--red);
-  font-weight: 400;
+  color: light-dark(var(--red2), var(--coral));
+  font-weight: var(--fw-regular);
 }
 
 .acts {
   display: flex;
-  gap: 8px;
+  gap: var(--s-8);
   flex-wrap: wrap;
 }
 
 .btn {
   min-height: 44px;
-  padding: 0 18px;
-  border-radius: 99px;
+  padding: 0 var(--s-18);
+  border-radius: var(--r-99);
   font: 400 17px/1 var(--disp);
-  background: var(--green);
-  color: #fff;
+  background: var(--action);
+  color: var(--white);
   border: 2px solid var(--line);
 }
 
@@ -467,26 +534,26 @@ h1 .b {
 }
 
 .status {
-  margin: 10px 0 0;
-  font-size: 14px;
+  margin: var(--s-10) 0 0;
+  font-size: var(--fs-14);
   color: var(--muted);
   min-height: 1em;
 }
 
 .tags {
-  margin-top: 22px;
+  margin-top: var(--s-22);
 }
 
 .tagnote {
-  margin: 0 0 10px;
-  font-size: 14px;
+  margin: 0 0 var(--s-10);
+  font-size: var(--fs-14);
   color: var(--muted);
 }
 
 .tags h2 {
   font: 400 22px/1.2 var(--disp);
   color: var(--green);
-  margin: 0 0 8px;
+  margin: 0 0 var(--s-8);
 }
 
 .tags ul {
@@ -495,16 +562,16 @@ h1 .b {
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 10px;
+  gap: var(--s-10);
 }
 
 .tags li {
   background: var(--paper);
-  color: #3a1a14;
+  color: var(--cocoa);
   border: 2px solid var(--line);
-  border-radius: 8px 8px 8px 22px;
-  padding: 10px 12px;
-  font-size: 17px;
+  border-radius: var(--r-8) var(--r-8) var(--r-8) var(--r-22);
+  padding: var(--s-10) var(--s-12);
+  font-size: var(--fs-17);
   line-height: 1.35;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -512,37 +579,37 @@ h1 .b {
 
 .tags li .by {
   display: block;
-  margin-top: 6px;
-  font-size: 15px;
+  margin-top: var(--s-6);
+  font-size: var(--fs-15);
   text-align: right;
 }
 
 .owner {
-  margin-top: 24px;
-  padding: 16px;
+  margin-top: var(--s-24);
+  padding: var(--s-16);
   border: 2px dashed var(--muted);
-  border-radius: 14px;
+  border-radius: var(--r-14);
 }
 
 .owner h2 {
-  margin: 0 0 4px;
+  margin: 0 0 var(--s-4);
   font: 400 20px/1.2 var(--disp);
   color: var(--green);
 }
 
 .owner p {
-  margin: 0 0 12px;
-  font-size: 15px;
+  margin: 0 0 var(--s-12);
+  font-size: var(--fs-15);
 }
 
 .acct {
-  margin: 18px 0 0;
-  font-size: 13px;
+  margin: var(--s-18) 0 0;
+  font-size: var(--fs-13);
   color: var(--muted);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: var(--s-4);
 }
 
 .acct .danger {
@@ -553,19 +620,19 @@ h1 .b {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: var(--s-12);
   width: min(100%, 400px);
   min-height: 44px;
-  margin: 16px auto 0;
-  border: 1px solid #747775;
-  border-radius: 24px;
+  margin: var(--s-16) auto 0;
+  border: 1px solid var(--google-border);
+  border-radius: var(--r-24);
   background: white;
-  color: #1f1f1f;
+  color: var(--google-text);
   font: 500 15px/1.4 system-ui, sans-serif;
 }
 
 .google-sign-in:hover {
-  background: #f3f6fc;
+  background: var(--google-hover);
 }
 
 .google-sign-in:disabled {
@@ -578,8 +645,8 @@ h1 .b {
 }
 
 .owner .otip {
-  margin: 12px 0 0;
-  font-size: 13px;
+  margin: var(--s-12) 0 0;
+  font-size: var(--fs-13);
   color: var(--muted);
 }
 
@@ -591,7 +658,7 @@ h1 .b {
   background: rgba(30, 10, 10, 0.55);
   display: grid;
   place-items: center;
-  padding: 16px;
+  padding: var(--s-16);
 }
 
 .sheet {
@@ -599,33 +666,33 @@ h1 .b {
   max-height: calc(100dvh - 32px);
   overflow: auto;
   background: var(--paper);
-  color: #3a1a14;
+  color: var(--cocoa);
   border: 3px solid var(--line);
-  border-radius: 18px;
-  padding: 20px 20px 18px;
+  border-radius: var(--r-18);
+  padding: var(--s-20) var(--s-20) var(--s-18);
   position: relative;
   box-shadow: 0 18px 60px rgba(0, 0, 0, 0.45);
 }
 
 .sheet .x {
   position: absolute;
-  right: 8px;
-  top: 8px;
+  right: var(--s-8);
+  top: var(--s-8);
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  font-size: 24px;
+  font-size: var(--fs-24);
   line-height: 1;
 }
 
 .sheet h3 {
-  margin: 0 0 4px;
+  margin: 0 0 var(--s-4);
   font: 400 26px/1.15 var(--disp);
   color: var(--red2);
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding-right: 40px;
+  gap: var(--s-10);
+  padding-right: var(--s-40);
 }
 
 .sheet h3 svg {
@@ -635,17 +702,17 @@ h1 .b {
 }
 
 .sheet .sub {
-  margin: 0 0 14px;
-  color: #8a6a52;
-  font-size: 14px;
+  margin: 0 0 var(--s-14);
+  color: var(--caption);
+  font-size: var(--fs-14);
 }
 
 .note {
-  background: #fff;
-  border: 2px dashed #e3b9a4;
-  border-radius: 12px;
-  padding: 16px 16px 12px;
-  font-size: 26px;
+  background: var(--white);
+  border: 2px dashed var(--note-border);
+  border-radius: var(--r-12);
+  padding: var(--s-16) var(--s-16) var(--s-12);
+  font-size: var(--fs-26);
   line-height: 1.3;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -655,8 +722,8 @@ h1 .b {
 .note .by {
   display: block;
   text-align: right;
-  margin-top: 10px;
-  font-size: 22px;
+  margin-top: var(--s-10);
+  font-size: var(--fs-22);
 }
 
 .note .by::before {
@@ -666,55 +733,55 @@ h1 .b {
 }
 
 .chips.fonts button {
-  font-size: 20px;
+  font-size: var(--fs-20);
 }
 
 label {
   display: block;
-  font-size: 14px;
-  color: #6a4a36;
-  margin: 12px 0 6px;
+  font-size: var(--fs-14);
+  color: var(--label);
+  margin: var(--s-12) 0 var(--s-6);
 }
 
 textarea,
 input[type="text"],
 input[type="email"] {
   width: 100%;
-  font-size: 16px;
-  border: 2px solid #d9b6a0;
-  border-radius: 10px;
-  padding: 10px 12px;
-  background: #fff;
-  color: #3a1a14;
+  font-size: var(--fs-16);
+  border: 2px solid var(--field-border);
+  border-radius: var(--r-10);
+  padding: var(--s-10) var(--s-12);
+  background: var(--white);
+  color: var(--cocoa);
 }
 
 textarea {
   min-height: 120px;
   resize: vertical;
-  font-size: 24px;
+  font-size: var(--fs-24);
   line-height: 1.3;
 }
 
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--s-6);
 }
 
 .chips button {
   min-height: 40px;
-  padding: 0 12px;
-  border-radius: 99px;
-  border: 2px solid #d9b6a0;
-  background: #fff;
-  color: #3a1a14;
-  font-size: 18px;
+  padding: 0 var(--s-12);
+  border-radius: var(--r-99);
+  border: 2px solid var(--field-border);
+  background: var(--white);
+  color: var(--cocoa);
+  font-size: var(--fs-18);
 }
 
 .chips button.on {
   border-color: var(--line);
-  background: #3a1a14;
-  color: #fff8ea;
+  background: var(--cocoa);
+  color: var(--paper);
 }
 
 .chips .ink {
@@ -724,15 +791,15 @@ textarea {
 }
 
 .chips .ink.on {
-  box-shadow: 0 0 0 3px #fff8ea inset;
+  box-shadow: 0 0 0 3px var(--paper) inset;
   background: var(--c);
 }
 
 .row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 16px;
+  gap: var(--s-8);
+  margin-top: var(--s-16);
   align-items: center;
 }
 
@@ -741,20 +808,20 @@ textarea {
 }
 
 .danger {
-  color: #b0151f;
+  color: var(--wall);
 }
 
 .danger {
   text-decoration: underline;
   text-underline-offset: 3px;
   min-height: 44px;
-  padding: 0 6px;
+  padding: 0 var(--s-6);
 }
 
 .msg {
-  font-size: 14px;
-  color: #b0151f;
-  margin: 8px 0 0;
+  font-size: var(--fs-14);
+  color: var(--wall);
+  margin: var(--s-8) 0 0;
   min-height: 1em;
 }
 
@@ -763,43 +830,43 @@ textarea {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 10px;
+  gap: var(--s-10);
 }
 
 .all li {
-  background: #fff;
-  border: 2px dashed #e3b9a4;
-  border-radius: 12px;
-  padding: 10px 12px;
+  background: var(--white);
+  border: 2px dashed var(--note-border);
+  border-radius: var(--r-12);
+  padding: var(--s-10) var(--s-12);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: 20px;
+  font-size: var(--fs-20);
   line-height: 1.3;
 }
 
 .all li small {
   display: block;
   font: 500 13px/1.3 "Gowun Dodum", system-ui;
-  color: #8a6a52;
-  margin-bottom: 4px;
+  color: var(--caption);
+  margin-bottom: var(--s-4);
 }
 
 .closer {
   border-top: 1px solid #ecd3c2;
-  padding-top: 12px;
+  padding-top: var(--s-12);
 }
 
 .closer .btn {
-  color: #3a1a14;
+  color: var(--cocoa);
   flex: 0 0 auto;
 }
 
 .info {
-  background: #fde9d3;
-  border-radius: 10px;
-  padding: 10px 12px;
-  font-size: 14px;
-  margin: 0 0 6px;
+  background: var(--peach);
+  border-radius: var(--r-10);
+  padding: var(--s-10) var(--s-12);
+  font-size: var(--fs-14);
+  margin: 0 0 var(--s-6);
 }
 
 .card-link {
@@ -809,7 +876,7 @@ textarea {
 
 .welcome {
   max-width: 480px;
-  padding-top: 16px;
+  padding-top: var(--s-16);
 }
 
 .welcome-intro {
@@ -818,7 +885,7 @@ textarea {
 }
 
 .welcome h1 {
-  font-size: min(17.5cqi, 68px);
+  font-size: min(17.5cqi, var(--fs-68));
 }
 
 .welcome h1 .a {
@@ -831,35 +898,35 @@ textarea {
 }
 
 .welcome .yr {
-  font-size: 18px;
+  font-size: var(--fs-18);
 }
 
 .welcome .lead {
-  margin: 6px auto 0;
+  margin: var(--s-6) auto 0;
   color: var(--ink);
 }
 
 .welcome .google-sign-in {
-  margin-top: 14px;
+  margin-top: var(--s-14);
 }
 
 .auth-hint {
   color: var(--muted);
-  font-size: 14px;
-  margin: 8px 0 0;
+  font-size: var(--fs-14);
+  margin: var(--s-8) 0 0;
   word-break: keep-all;
 }
 
 .welcome .house {
-  margin: 12px auto 0;
+  margin: var(--s-12) auto 0;
   width: min(100%, 400px);
 }
 
 .welcome .flap .sp {
   width: 10px;
   height: 10px;
-  right: 3px;
-  top: 3px;
+  right: var(--s-3);
+  top: var(--s-3);
 }
 
 .welcome .door.open .flap {
@@ -873,30 +940,30 @@ textarea {
 @media (min-width: 860px) {
   .welcome {
     max-width: 1140px;
-    padding: 32px min(5vw, 64px);
+    padding: var(--s-32) min(5vw, var(--s-64));
     min-height: 100svh;
     display: grid;
     grid-template-columns: 1fr 1.08fr;
     align-items: center;
-    gap: min(6vw, 80px);
+    gap: min(6vw, var(--s-80));
   }
 
   .welcome h1 {
-    font-size: min(17.5cqi, 86px);
+    font-size: min(17.5cqi, var(--fs-86));
   }
 
   .welcome .yr {
-    margin-top: 20px;
-    font-size: 21px;
+    margin-top: var(--s-20);
+    font-size: var(--fs-21);
   }
 
   .welcome .lead {
-    margin-top: 12px;
-    font-size: 17px;
+    margin-top: var(--s-12);
+    font-size: var(--fs-17);
   }
 
   .welcome .google-sign-in {
-    margin-top: 28px;
+    margin-top: var(--s-28);
   }
 
   .welcome .house {

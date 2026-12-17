@@ -26,6 +26,7 @@ import { DoorIcon } from './Icons';
 
 interface CardModalProps {
   target: ModalTarget;
+  tagId?: string;
   opened: Set<number>;
   byDoor: Record<number, DoorClaim>;
   claims: DoorClaim[];
@@ -48,6 +49,7 @@ interface CardModalProps {
 
 export function CardModal({
   target,
+  tagId,
   opened,
   byDoor,
   claims,
@@ -72,8 +74,9 @@ export function CardModal({
   const [selectedInk, setSelectedInk] = useState<string>(INK_COLORS[0]);
   const [formError, setFormError] = useState<string>('');
   const [saving, setSaving] = useState<boolean>(false);
-  const [delArm, setDelArm] = useState<boolean>(false);
-  const [copyButtonText, setCopyButtonText] = useState<string>('메시지 모두 복사하기');
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [copyButtonText, setCopyButtonText] =
+    useState<string>('메시지 모두 복사하기');
 
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -87,7 +90,10 @@ export function CardModal({
   const populateFormDefaults = (isEditingMode: boolean) => {
     const currentMyNote = myNoteRef.current;
     const currentMineClaim = mineClaimRef.current;
-    if ((isEditingMode && currentMyNote) || (currentMineClaim && currentMyNote)) {
+    if (
+      (isEditingMode && currentMyNote) ||
+      (currentMineClaim && currentMyNote)
+    ) {
       setText(currentMyNote.text);
       setName(currentMyNote.name);
       setSelectedFont(currentMyNote.font);
@@ -99,12 +105,14 @@ export function CardModal({
       setSelectedInk(INK_COLORS[0]);
     }
     setFormError('');
-    setDelArm(false);
+    setDeleteId(null);
     setCopyButtonText('메시지 모두 복사하기');
   };
 
   useEffect(() => {
     if (target === null) {
+      setText('');
+      setName('');
       setEditing(false);
       return;
     }
@@ -126,6 +134,20 @@ export function CardModal({
     if (target === null) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') {
+        const controls = document.querySelectorAll<HTMLElement>(
+          '#modal :is(button, input, textarea):enabled'
+        );
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last?.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first?.focus();
+        }
+      }
       if (e.key === 'Escape') {
         handleDismiss();
       }
@@ -165,32 +187,33 @@ export function CardModal({
   const handleCancelEdit = () => {
     setEditing(false);
     setFormError('');
-    setDelArm(false);
+    setDeleteId(null);
   };
 
-  const currentClaim = target > 0 ? byDoor[target] : null;
+  const tag = tagId
+    ? claims.find((c) => c.id === tagId && c.door === 0)
+    : mineClaim;
+  const currentClaim =
+    target > 0 ? byDoor[target] : target === 0 && tag?.door === 0 ? tag : null;
+  const conflict = Boolean(
+    target > 0 &&
+    currentClaim &&
+    !currentClaim.mine &&
+    (text || name) &&
+    !mineClaim
+  );
 
-  const handleDeleteOwn = async () => {
-    if (!mineClaim) return;
+  const delArm = currentClaim?.id === deleteId;
+  const handleDelete = async () => {
+    if (!currentClaim || saving) return;
     if (!delArm) {
-      setDelArm(true);
+      setDeleteId(currentClaim.id);
       return;
     }
-    const res = await onRemove(mineClaim.id);
-    if (res.ok) {
-      handleDismiss();
-    } else if (res.errorMessage) {
-      setFormError(res.errorMessage);
-    }
-  };
-
-  const handleDeleteModerator = async () => {
-    if (!currentClaim) return;
-    if (!delArm) {
-      setDelArm(true);
-      return;
-    }
+    setSaving(true);
     const res = await onRemove(currentClaim.id);
+    setSaving(false);
+    setDeleteId(null);
     if (res.ok) {
       handleDismiss();
     } else if (res.errorMessage) {
@@ -233,7 +256,7 @@ export function CardModal({
     if (res.ok) {
       setText('');
       setEditing(false);
-      setDelArm(false);
+      setDeleteId(null);
     } else if (res.errorMessage) {
       setFormError(res.errorMessage);
     }
@@ -255,9 +278,13 @@ export function CardModal({
     }
   };
 
-  const layout = target > 0 ? DOOR_LAYOUTS.find((x) => x.day === target) : undefined;
+  const layout =
+    target > 0 ? DOOR_LAYOUTS.find((x) => x.day === target) : undefined;
   const headerIcon: IconKind =
-    target <= 0 || !layout || layout.icon === 'scene' || layout.icon === 'lights'
+    target <= 0 ||
+    !layout ||
+    layout.icon === 'scene' ||
+    layout.icon === 'lights'
       ? 'gift'
       : layout.icon;
   const headerTitle =
@@ -267,12 +294,14 @@ export function CardModal({
 
   // Determine modal mode & subtitle
   const isAllMode = target < 0;
-  const isOccupiedView = !isAllMode && Boolean(currentClaim && !editing);
+  const isOccupiedView =
+    !isAllMode && !conflict && Boolean(currentClaim && !editing);
   const isOccupiedReadable = isOccupiedView && isReadable(currentClaim);
   const occupiedNote =
     isOccupiedReadable && currentClaim ? notes[currentClaim.id] : null;
-  const isUnavailable = !isAllMode && !isOccupiedView && !canWrite;
-  const isFormMode = !isAllMode && !isOccupiedView && canWrite;
+  const missingTag = Boolean(tagId && !currentClaim);
+  const isFormMode = !isAllMode && !isOccupiedView && !missingTag && canWrite;
+  const isUnavailable = !isAllMode && !isOccupiedView && !isFormMode;
 
   let subtitle = '';
   if (isAllMode) {
@@ -346,61 +375,68 @@ export function CardModal({
         </p>
 
         {/* Occupied door view */}
-        {isOccupiedView && isOccupiedReadable && currentClaim && occupiedNote && (
-          <div id="m-view">
-            <div
-              className="note"
-              id="m-note"
-              style={{
-                fontFamily: getFontFamily(occupiedNote.font),
-                fontSize: isGothicFont(occupiedNote.font) ? '20px' : undefined,
-                color: occupiedNote.ink,
-              }}
-            >
-              <span id="m-text">{occupiedNote.text}</span>
-              <span className="by" id="m-by">
-                {occupiedNote.name || '이름 없음'}
-              </span>
+        {isOccupiedView &&
+          isOccupiedReadable &&
+          currentClaim &&
+          occupiedNote && (
+            <div id="m-view">
+              <div
+                className="note"
+                id="m-note"
+                style={{
+                  fontFamily: getFontFamily(occupiedNote.font),
+                  fontSize: isGothicFont(occupiedNote.font)
+                    ? '20px'
+                    : undefined,
+                  color: occupiedNote.ink,
+                }}
+              >
+                <span id="m-text">{occupiedNote.text}</span>
+                <span className="by" id="m-by">
+                  {occupiedNote.name || '이름 없음'}
+                </span>
+              </div>
+              {currentClaim.mine && canWrite && (
+                <div className="row" id="m-own">
+                  <button
+                    className="btn"
+                    id="m-edit"
+                    type="button"
+                    onClick={handleStartEdit}
+                  >
+                    메시지 고치기
+                  </button>
+                  <button
+                    className="danger"
+                    id="m-del"
+                    type="button"
+                    disabled={saving}
+                    onClick={handleDelete}
+                  >
+                    {delArm ? '한 번 더 누르면 지워져요' : '메시지 지우기'}
+                  </button>
+                </div>
+              )}
+              {isOwner && !currentClaim.mine && (
+                <div className="row" id="m-mod">
+                  <button
+                    className="danger"
+                    id="m-moddel"
+                    type="button"
+                    disabled={saving}
+                    onClick={handleDelete}
+                  >
+                    {delArm ? '한 번 더 누르면 지워져요' : '이 메시지 지우기'}
+                  </button>
+                </div>
+              )}
+              {formError && (
+                <p className="msg" role="alert">
+                  {formError}
+                </p>
+              )}
             </div>
-            {currentClaim.mine && canWrite && (
-              <div className="row" id="m-own">
-                <button
-                  className="btn"
-                  id="m-edit"
-                  type="button"
-                  onClick={handleStartEdit}
-                >
-                  메시지 고치기
-                </button>
-                <button
-                  className="danger"
-                  id="m-del"
-                  type="button"
-                  onClick={handleDeleteOwn}
-                >
-                  {delArm ? '한 번 더 누르면 지워져요' : '메시지 지우기'}
-                </button>
-              </div>
-            )}
-            {isOwner && !currentClaim.mine && (
-              <div className="row" id="m-mod">
-                <button
-                  className="danger"
-                  id="m-moddel"
-                  type="button"
-                  onClick={handleDeleteModerator}
-                >
-                  {delArm ? '한 번 더 누르면 지워져요' : '이 메시지 지우기'}
-                </button>
-              </div>
-            )}
-            {formError && (
-              <p className="msg" role="alert">
-                {formError}
-              </p>
-            )}
-          </div>
-        )}
+          )}
 
         {/* Occupied by another friend (private) */}
         {isOccupiedView && !isOccupiedReadable && (
@@ -410,7 +446,13 @@ export function CardModal({
           </p>
         )}
 
-        {isUnavailable && <p id="m-empty">{emptyStatusText}</p>}
+        {isUnavailable && (
+          <p id="m-empty">
+            {missingTag
+              ? '이미 삭제되거나 다른 칸으로 옮겨진 꼬리표예요.'
+              : emptyStatusText}
+          </p>
+        )}
 
         {/* Create / Edit / Move message form */}
         {isFormMode && (
@@ -444,10 +486,16 @@ export function CardModal({
               onChange={(e) => setName(e.target.value)}
             />
             <label>글씨체</label>
-            <div className="chips fonts" id="f-font">
+            <div
+              className="chips fonts"
+              id="f-font"
+              role="group"
+              aria-label="글씨체"
+            >
               {FONTS.map((font) => (
                 <button
                   key={font.family}
+                  aria-pressed={selectedFont === font.family}
                   type="button"
                   className={selectedFont === font.family ? 'on' : undefined}
                   style={{ fontFamily: getFontFamily(font.family) }}
@@ -458,10 +506,11 @@ export function CardModal({
               ))}
             </div>
             <label>펜 색</label>
-            <div className="chips" id="f-ink">
+            <div className="chips" id="f-ink" role="group" aria-label="펜 색">
               {INKS.map((ink) => (
                 <button
                   key={ink.color}
+                  aria-pressed={selectedInk === ink.color}
                   type="button"
                   className={`ink${selectedInk === ink.color ? ' on' : ''}`}
                   style={{ '--c': ink.color } as CSSProperties}
@@ -471,7 +520,10 @@ export function CardModal({
               ))}
             </div>
             <p className="msg" id="f-msg" role="alert">
-              {formError}
+              {formError ||
+                (conflict
+                  ? '다른 친구가 이 칸을 골랐어요. 메시지를 복사한 뒤 다른 칸을 골라 주세요.'
+                  : '')}
             </p>
             <div className="row">
               <button

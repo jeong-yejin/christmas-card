@@ -6,7 +6,7 @@ interface GiftTagsSectionProps {
   notes: Record<string, MessageNote>;
   canTag: boolean;
   isReadable: (claim: DoorClaim | null | undefined) => boolean;
-  onOpenTagModal: () => void;
+  onOpenTagModal: (id?: string) => void;
 }
 
 export function GiftTagsSection({
@@ -47,6 +47,13 @@ export function GiftTagsSection({
             >
               {note.text}
               <span className="by">{note.name || '이름 없음'}</span>
+              <button
+                type="button"
+                className="danger"
+                onClick={() => onOpenTagModal(claim.id)}
+              >
+                {claim.mine ? '내 꼬리표 열기' : '꼬리표 관리'}
+              </button>
             </li>
           );
         })}
@@ -56,8 +63,8 @@ export function GiftTagsSection({
           className="btn alt"
           id="b-tag"
           type="button"
-          style={{ marginTop: 12 }}
-          onClick={onOpenTagModal}
+          style={{ marginTop: 'var(--s-12)' }}
+          onClick={() => onOpenTagModal()}
         >
           꼬리표에 메시지 남기기
         </button>

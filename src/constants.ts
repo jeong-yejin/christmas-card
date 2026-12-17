@@ -27,7 +27,7 @@ export const DOOR_LAYOUTS: DoorLayout[] = [
   { day: 7, col: 2, row: 7, colSpan: 4, rowSpan: 1, icon: 'lights' },
 ];
 
-export const SHADES = ['#e3303b', '#d42430', '#ef4752', '#cc1f2b', '#e8393f'];
+export const SHADES = ['#d52b36', '#cf2430', '#da303d', '#c51f2b', '#d92831'];
 
 export const FONTS: FontOption[] = [
   { family: 'Gaegu', label: '개구' },
