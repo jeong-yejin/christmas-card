@@ -41,7 +41,7 @@ function App() {
             <AccountFooter email={card.email} onSignOut={card.signOut} />
           </>
         ) : (
-          <AuthSection onSendOtp={card.sendOtp} onVerifyOtp={card.verifyOtp} />
+          <AuthSection onSignIn={card.signInWithGoogle} status={card.status} />
         )}
       </main>
     );

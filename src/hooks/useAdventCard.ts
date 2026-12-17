@@ -104,7 +104,7 @@ export function useAdventCard() {
   }, []);
 
   const onAuth = useCallback(
-    async (session: Session | null) => {
+    async (session: Session | null, loginFailed = false) => {
       const sb = getSupabaseClient();
       if (!sb) return;
 
@@ -126,7 +126,11 @@ export function useAdventCard() {
       }
       if (ownerPage && !nextUid) {
         setLoaded(true);
-        setStatus('');
+        setStatus(
+          loginFailed
+            ? 'Google 로그인을 완료하지 못했어요. 다시 시도해 주세요.'
+            : ''
+        );
         return;
       }
       const cardRes = ownerPage
@@ -240,10 +244,16 @@ export function useAdventCard() {
 
     let cancelled = false;
 
-    void sb.auth.getSession().then(({ data: { session } }) => {
-      if (!cancelled) {
-        void onAuth(session);
-      }
+    const callback = new URL(window.location.href);
+    const returning =
+      ownerPage &&
+      (callback.searchParams.has('code') ||
+        callback.searchParams.has('error') ||
+        new URLSearchParams(callback.hash.slice(1)).has('error'));
+    void sb.auth.getSession().then(({ data: { session }, error }) => {
+      if (cancelled) return;
+      if (returning) window.history.replaceState(null, '', '?owner=1');
+      void onAuth(session, Boolean(error || (returning && !session)));
     });
 
     const {
@@ -472,80 +482,18 @@ export function useAdventCard() {
     );
   }, [locked]);
 
-  const sendOtp = useCallback(async (targetEmail: string) => {
+  const signInWithGoogle = useCallback(async () => {
     const sb = getSupabaseClient();
-    if (!sb) {
-      return {
-        ok: false,
-        errorMessage: CONFIG_ERROR,
-      };
-    }
-    const { error } = await sb.auth.signInWithOtp({
-      email: targetEmail,
+    if (!sb || !ownerPage) throw new Error(CONFIG_ERROR);
+    const { error } = await sb.auth.signInWithOAuth({
+      provider: 'google',
       options: {
-        shouldCreateUser: true,
-        emailRedirectTo: new URL('?owner=1', window.location.href).href,
+        redirectTo: new URL('?owner=1', window.location.href).href,
+        queryParams: { prompt: 'select_account' },
       },
     });
-    if (error?.status === 429) {
-      const wait = error.message.match(/(\d+)\s+seconds?\b/i);
-      const retrySeconds = Number(wait?.[1]) || undefined;
-      const errorMessage = wait
-        ? '방금 인증 메일을 요청했어요. 받은편지함과 스팸함을 확인해 주세요.'
-        : error.code === 'over_email_send_rate_limit' ||
-            /email rate limit/i.test(error.message)
-          ? '인증 메일 발송 한도에 도달했어요. 최근 메일을 확인하고, 없다면 한 시간 뒤 다시 시도해 주세요.'
-          : '인증 요청이 너무 많아요. 최근 메일을 확인하고 몇 분 뒤 다시 시도해 주세요.';
-      return { ok: false, errorMessage, retrySeconds };
-    }
-    if (error) {
-      return {
-        ok: false,
-        errorMessage:
-          error.code === 'email_address_not_authorized' ||
-          /email address.*not authorized/i.test(error.message)
-            ? '현재 테스트용 이메일만 인증할 수 있어요. 일반 가입은 아직 준비 중이에요.'
-            : '인증 메일을 보내지 못했어요. 이메일 주소를 확인해 주세요.',
-      };
-    }
-    return { ok: true };
+    if (error) throw error;
   }, []);
-
-  const verifyOtp = useCallback(
-    async (
-      targetEmail: string,
-      token: string
-    ): Promise<{ ok: boolean; errorMessage?: string }> => {
-      const sb = getSupabaseClient();
-      if (!sb) {
-        return {
-          ok: false,
-          errorMessage: CONFIG_ERROR,
-        };
-      }
-      const { error } = await sb.auth.verifyOtp({
-        email: targetEmail,
-        token,
-        type: 'email',
-      });
-      if (error?.status === 429) {
-        return {
-          ok: false,
-          errorMessage:
-            '인증 시도가 너무 많아요. 몇 분 뒤 코드를 다시 입력해 주세요.',
-        };
-      }
-      if (error) {
-        return {
-          ok: false,
-          errorMessage:
-            '코드가 맞지 않거나 유효 시간이 지났어요. 코드를 다시 받아 주세요.',
-        };
-      }
-      return { ok: true };
-    },
-    []
-  );
 
   const signOut = useCallback(async () => {
     const sb = getSupabaseClient();
@@ -586,8 +534,7 @@ export function useAdventCard() {
     removeMessage,
     toggleAsFriend,
     toggleLock,
-    sendOtp,
-    verifyOtp,
+    signInWithGoogle,
     signOut,
   };
 }

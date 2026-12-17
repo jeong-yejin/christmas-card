@@ -8,7 +8,6 @@ export const ownerPage = sharedCardId === null;
 export const CONFIG = {
   url: import.meta.env.VITE_SUPABASE_URL || 'https://YOUR-PROJECT.supabase.co',
   key: import.meta.env.VITE_SUPABASE_ANON_KEY || 'YOUR-ANON-KEY',
-  otpEnabled: import.meta.env.VITE_OWNER_OTP === 'true',
 };
 
 const isSupabaseConfigured = (): boolean =>
@@ -28,7 +27,7 @@ export const getSupabaseClient = (): SupabaseClient | null => {
   if (!client) {
     client = createClient(CONFIG.url, CONFIG.key, {
       auth: ownerPage
-        ? {}
+        ? { flowType: 'pkce' }
         : {
             storageKey: 'advent-guest-' + new URL(CONFIG.url).hostname,
             detectSessionInUrl: false,
