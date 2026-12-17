@@ -87,7 +87,7 @@ function App() {
       <main>
         <p role="status">{card.status}</p>
         <a className="card-link" href="?owner=1">
-          내 카드 만들기 · 주인 로그인
+          내 카드로 가기
         </a>
       </main>
     );
@@ -95,7 +95,7 @@ function App() {
 
   return (
     <main>
-      <Header owner={card.isOwner} />
+      <Header owner={card.isOwner} locked={card.locked} />
       {card.isOwner && <ShareCard url={card.shareUrl} />}
       <AdventHouse
         {...card}
@@ -149,7 +149,7 @@ function App() {
       )}
       {!ownerPage && (
         <a className="card-link" href="?owner=1">
-          내 카드 만들기 · 주인 로그인
+          내 카드로 가기
         </a>
       )}
       <CardModal

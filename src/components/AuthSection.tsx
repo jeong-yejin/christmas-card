@@ -30,7 +30,7 @@ export function AuthSection({ onSignIn, status }: AuthSectionProps) {
   }
 
   return (
-    <section id="auth" aria-label="카드 주인 로그인">
+    <section id="auth" aria-label="내 카드 로그인">
       <button
         type="button"
         className="google-sign-in"
@@ -41,7 +41,7 @@ export function AuthSection({ onSignIn, status }: AuthSectionProps) {
         {busy ? 'Google로 이동 중…' : 'Google로 로그인'}
       </button>
       <p className="auth-hint">
-        로그인하고 내 카드에 친구들의 메시지를 받아 보세요.
+        처음 로그인하면 내 카드가 생겨요. 같은 계정으로 다시 로그인하면 쓰던 카드가 열려요.
       </p>
       {(error || status) && (
         <p className="msg" role="alert">

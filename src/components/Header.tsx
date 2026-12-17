@@ -1,9 +1,11 @@
 export function Header({
   owner = false,
   preview = false,
+  locked = false,
 }: {
   owner?: boolean;
   preview?: boolean;
+  locked?: boolean;
 }) {
   return (
     <header>
@@ -66,9 +68,13 @@ export function Header({
       <p className="lead">
         {preview
           ? '문을 눌러 안에 숨은 선물을 찾아보세요.'
-          : owner
-            ? '내 카드 링크를 보내 친구들의 크리스마스 메시지를 받아 보세요.'
-            : '마음에 드는 칸을 골라 고마웠던 마음을 적어 주세요. 남긴 메시지는 나와 카드 주인만 볼 수 있어요.'}
+          : locked
+            ? owner
+              ? '메시지 받기를 마감했어요. 내 카드 관리에서 다시 받을 수 있어요.'
+              : '메시지 작성이 마감됐어요. 남긴 메시지는 작성한 브라우저에서 확인할 수 있어요.'
+            : owner
+              ? '초대 링크를 보내면 친구들이 이 카드에 메시지를 남길 수 있어요.'
+              : '빈 칸을 골라 메시지를 남겨 보세요. 나와 카드를 만든 친구만 볼 수 있어요.'}
       </p>
     </header>
   );

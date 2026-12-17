@@ -307,23 +307,25 @@ export function CardModal({
   if (isAllMode) {
     subtitle = allNotes.length
       ? `${allNotes.length}개의 메시지를 칸 순서대로 모았어요.`
-      : '아직 남긴 메시지가 없어요.';
+      : '아직 도착한 메시지가 없어요.';
   } else if (isOccupiedView) {
     if (isOccupiedReadable && currentClaim && occupiedNote) {
       subtitle = currentClaim.mine
-        ? '내가 남긴 메시지예요. 나와 카드 주인만 볼 수 있어요.'
+        ? '내가 남긴 메시지예요.'
         : `${occupiedNote.name || '이름 없는 친구'}님이 남긴 메시지예요.`;
     }
   } else if (isFormMode) {
     subtitle = editing
       ? '메시지를 고친 뒤 저장해 주세요.'
-      : '나와 카드 주인만 볼 수 있어요. 수정할 때는 이 브라우저로 다시 와 주세요.';
+      : isOwner
+        ? '내 카드에 직접 남긴 메시지는 나만 볼 수 있어요.'
+        : '나와 카드를 만든 친구만 볼 수 있어요. 고치려면 이 브라우저에서 다시 열어 주세요.';
   }
 
   const emptyStatusText = !loaded
     ? '메시지를 불러오고 있어요.'
     : locked
-      ? '카드 주인이 메시지 받기를 마감했어요.'
+      ? '이 카드는 메시지 작성이 마감됐어요.'
       : '아직 이 카드에 메시지를 남길 수 없어요.';
 
   const showMoveBanner = Boolean(!editing && mineClaim && myNote);
@@ -441,8 +443,7 @@ export function CardModal({
         {/* Occupied by another friend (private) */}
         {isOccupiedView && !isOccupiedReadable && (
           <p id="m-empty">
-            이미 다른 친구가 메시지를 남긴 칸이에요. 메시지는 쓴 사람과 카드
-            주인만 볼 수 있어요. 다른 빈 칸을 골라 주세요.
+            이미 다른 친구가 메시지를 남긴 칸이에요. 다른 빈 칸을 골라 주세요.
           </p>
         )}
 

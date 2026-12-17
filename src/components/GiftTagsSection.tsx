@@ -24,7 +24,7 @@ export function GiftTagsSection({
   const hiddenCount = extra.length - shown.length;
   const tagNote =
     hiddenCount > 0
-      ? `다른 친구들이 남긴 꼬리표 ${hiddenCount}개가 달려 있어요. 내용은 쓴 사람과 카드 주인만 볼 수 있어요.`
+      ? `다른 친구들이 남긴 꼬리표 ${hiddenCount}개가 달려 있어요. 내용은 글을 쓴 친구와 카드를 만든 친구만 볼 수 있어요.`
       : '칸이 모두 찬 뒤에 남긴 메시지예요.';
 
   return (
@@ -52,7 +52,7 @@ export function GiftTagsSection({
                 className="danger"
                 onClick={() => onOpenTagModal(claim.id)}
               >
-                {claim.mine ? '내 꼬리표 열기' : '꼬리표 관리'}
+                {claim.mine ? '내 꼬리표 열기' : '꼬리표 열기'}
               </button>
             </li>
           );

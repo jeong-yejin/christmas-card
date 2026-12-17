@@ -7,7 +7,7 @@ import type { DoorClaim, MessageNote, SaveMessageInput } from '../types';
 const CONFIG_ERROR =
   'Supabase 설정이 필요해요. 환경 변수에 프로젝트 주소와 공개 키를 넣어 주세요.';
 const LOAD_ERROR = '메시지를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.';
-const CLOSED = '메시지 받기가 마감된 카드예요.';
+const CLOSED = '이 카드는 메시지 작성이 마감됐어요.';
 interface CardDoorRpcRow {
   id: string;
   door: number | string | null;
@@ -207,7 +207,7 @@ export function useAdventCard() {
       setLastSeen(seenTimestamp);
       setStatus(
         ownerFlag
-          ? '카드 주인이라 모든 메시지를 볼 수 있어요.'
+          ? '내 카드에 도착한 메시지를 모두 볼 수 있어요.'
           : lockedFlag
             ? CLOSED
             : ''
@@ -411,7 +411,7 @@ export function useAdventCard() {
         uidRef.current = author;
         setUid(author);
       }
-      if (!author) return { ok: false, errorMessage: '주인 인증이 필요해요.' };
+      if (!author) return { ok: false, errorMessage: '내 카드에 Google로 로그인해 주세요.' };
 
       const { error } = await sb.from('messages').upsert(
         {
@@ -427,7 +427,7 @@ export function useAdventCard() {
           error.code === '23505'
             ? '방금 다른 친구가 이 칸을 골랐어요. 다른 빈 칸을 골라 주세요.'
             : error.code === '42501'
-              ? '카드 주인이 메시지 받기를 마감해서 저장하지 못했어요.'
+              ? '메시지 작성이 마감돼 저장하지 못했어요.'
               : '메시지를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.';
         await load();
         return { ok: false, errorMessage };
@@ -471,8 +471,8 @@ export function useAdventCard() {
       const next = !prev;
       setStatus(
         next
-          ? '친구에게 보이는 화면이에요. 다른 친구의 메시지 내용이 가려져요.'
-          : '카드 주인이라 모든 메시지를 볼 수 있어요.'
+          ? '친구 화면을 미리 보고 있어요. 다른 친구가 쓴 메시지는 보이지 않아요.'
+          : '내 카드에 도착한 메시지를 모두 볼 수 있어요.'
       );
       return next;
     });
@@ -496,7 +496,7 @@ export function useAdventCard() {
     setLocked(nextLocked);
     setStatus(
       nextLocked
-        ? '메시지 받기를 마감했어요. 친구들은 메시지를 볼 수만 있어요.'
+        ? '메시지 받기를 마감했어요. 친구는 자신이 쓴 메시지만 볼 수 있어요.'
         : '다시 메시지를 받을 수 있어요.'
     );
   }, [locked]);

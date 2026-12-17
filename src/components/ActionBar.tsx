@@ -29,7 +29,7 @@ export function ActionBar({
               type="button"
               onClick={onOpenMyDoor}
             >
-              내 칸 열기
+              내 메시지 보기
             </button>
           )}
           <button
