@@ -1,0 +1,54 @@
+export function Header() {
+  return (
+    <header>
+      <svg
+        className="deco"
+        style={{ right: '2%', top: 0, width: 68 }}
+        viewBox="0 0 60 60"
+        aria-hidden="true"
+      >
+        <g stroke="#11743f" strokeWidth="4" strokeLinecap="round">
+          <path d="M30 4v52M4 30h52M11.6 11.6l36.8 36.8M48.4 11.6L11.6 48.4M18 6l24 48M42 6L18 54M6 18l48 24M6 42l48-24" />
+        </g>
+      </svg>
+      <svg
+        className="deco"
+        style={{ right: '22%', top: '44%', width: 26 }}
+        viewBox="0 0 20 20"
+        aria-hidden="true"
+      >
+        <path
+          d="M10 0Q11 9 20 10 11 11 10 20 9 11 0 10 9 9 10 0Z"
+          fill="#e3303b"
+        />
+      </svg>
+      <svg
+        className="deco"
+        style={{ left: -6, top: 6, width: 30 }}
+        viewBox="0 0 30 40"
+        aria-hidden="true"
+      >
+        <path
+          d="M24 4C10 8 6 20 10 30c2 5 8 6 12 4"
+          fill="none"
+          stroke="#11743f"
+          strokeWidth="5"
+          strokeLinecap="round"
+        />
+      </svg>
+      <h1>
+        <span className="a">크리스마스</span>
+        <span className="b">선물 배달</span>
+      </h1>
+      <div className="yr">
+        <span>2026</span>
+        <i />
+        <span>친구들과 함께 쓰는 카드</span>
+      </div>
+      <p className="lead">
+        마음에 드는 칸을 하나 골라 문을 열고 올해 고마웠던 마음을 적어 주세요.
+        남긴 메시지는 나와 카드 주인만 볼 수 있어요.
+      </p>
+    </header>
+  );
+}
