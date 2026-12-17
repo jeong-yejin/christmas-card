@@ -472,37 +472,44 @@ export function useAdventCard() {
     );
   }, [locked]);
 
-  const sendOtp = useCallback(
-    async (
-      targetEmail: string
-    ): Promise<{ ok: boolean; errorMessage?: string }> => {
-      const sb = getSupabaseClient();
-      if (!sb) {
-        return {
-          ok: false,
-          errorMessage: CONFIG_ERROR,
-        };
-      }
-      const { error } = await sb.auth.signInWithOtp({
-        email: targetEmail,
-        options: {
-          shouldCreateUser: true,
-          emailRedirectTo: new URL('?owner=1', window.location.href).href,
-        },
-      });
-      if (error) {
-        return {
-          ok: false,
-          errorMessage:
-            error.status === 429
-              ? '메일 요청 한도에 도달했어요. 잠시 후 다시 시도해 주세요.'
-              : '인증 메일을 보내지 못했어요. 이메일 주소를 확인해 주세요.',
-        };
-      }
-      return { ok: true };
-    },
-    []
-  );
+  const sendOtp = useCallback(async (targetEmail: string) => {
+    const sb = getSupabaseClient();
+    if (!sb) {
+      return {
+        ok: false,
+        errorMessage: CONFIG_ERROR,
+      };
+    }
+    const { error } = await sb.auth.signInWithOtp({
+      email: targetEmail,
+      options: {
+        shouldCreateUser: true,
+        emailRedirectTo: new URL('?owner=1', window.location.href).href,
+      },
+    });
+    if (error?.status === 429) {
+      const wait = error.message.match(/(\d+)\s+seconds?\b/i);
+      const retrySeconds = Number(wait?.[1]) || undefined;
+      const errorMessage = wait
+        ? '방금 인증 메일을 요청했어요. 받은편지함과 스팸함을 확인해 주세요.'
+        : error.code === 'over_email_send_rate_limit' ||
+            /email rate limit/i.test(error.message)
+          ? '인증 메일 발송 한도에 도달했어요. 최근 메일을 확인하고, 없다면 한 시간 뒤 다시 시도해 주세요.'
+          : '인증 요청이 너무 많아요. 최근 메일을 확인하고 몇 분 뒤 다시 시도해 주세요.';
+      return { ok: false, errorMessage, retrySeconds };
+    }
+    if (error) {
+      return {
+        ok: false,
+        errorMessage:
+          error.code === 'email_address_not_authorized' ||
+          /email address.*not authorized/i.test(error.message)
+            ? '현재 테스트용 이메일만 인증할 수 있어요. 일반 가입은 아직 준비 중이에요.'
+            : '인증 메일을 보내지 못했어요. 이메일 주소를 확인해 주세요.',
+      };
+    }
+    return { ok: true };
+  }, []);
 
   const verifyOtp = useCallback(
     async (
@@ -521,6 +528,13 @@ export function useAdventCard() {
         token,
         type: 'email',
       });
+      if (error?.status === 429) {
+        return {
+          ok: false,
+          errorMessage:
+            '인증 시도가 너무 많아요. 몇 분 뒤 코드를 다시 입력해 주세요.',
+        };
+      }
       if (error) {
         return {
           ok: false,

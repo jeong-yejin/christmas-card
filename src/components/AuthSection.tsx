@@ -1,8 +1,21 @@
 import { CONFIG } from '../config';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+
+const cooldownKey = 'advent-mail-retry-at';
+
+function remainingSeconds() {
+  try {
+    const until = Number(sessionStorage.getItem(cooldownKey));
+    return Math.max(0, Math.ceil((until - Date.now()) / 1000)) || 0;
+  } catch {
+    return 0;
+  }
+}
 
 interface AuthSectionProps {
-  onSendOtp: (email: string) => Promise<{ ok: boolean; errorMessage?: string }>;
+  onSendOtp: (
+    email: string
+  ) => Promise<{ ok: boolean; errorMessage?: string; retrySeconds?: number }>;
   onVerifyOtp: (
     email: string,
     token: string
@@ -17,16 +30,43 @@ export function AuthSection({ onSendOtp, onVerifyOtp }: AuthSectionProps) {
   const [message, setMessage] = useState('');
 
   const enterCode = sent && CONFIG.otpEnabled;
+  const [remaining, setRemaining] = useState(remainingSeconds);
+  const waiting = remaining > 0;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setInterval(() => {
+      setRemaining((value) => Math.max(0, value - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [waiting]);
+
+  function pauseSending(seconds: number) {
+    setRemaining(seconds);
+    try {
+      sessionStorage.setItem(cooldownKey, String(Date.now() + seconds * 1000));
+    } catch {
+      // The in-memory timer still works when storage is unavailable.
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || (!enterCode && (sent || waiting))) return;
     setBusy(true);
     setMessage('');
     try {
       const result = enterCode
         ? await onVerifyOtp(email.trim(), code)
         : await onSendOtp(email.trim());
+      if (!enterCode) {
+        if (result.ok) pauseSending(60);
+        else if (
+          'retrySeconds' in result &&
+          typeof result.retrySeconds === 'number'
+        ) {
+          pauseSending(result.retrySeconds);
+        }
+      }
       if (!result.ok) {
         setMessage(result.errorMessage || '잠시 뒤 다시 시도해 주세요.');
       } else {
@@ -77,6 +117,7 @@ export function AuthSection({ onSendOtp, onVerifyOtp }: AuthSectionProps) {
                 id="a-email"
                 autoFocus
                 type="email"
+                readOnly={busy}
                 autoComplete="email"
                 required
                 value={email}
@@ -90,15 +131,31 @@ export function AuthSection({ onSendOtp, onVerifyOtp }: AuthSectionProps) {
             <button
               className="btn"
               type="submit"
-              disabled={busy || (sent && code.length !== 8)}
+              disabled={busy || (enterCode ? code.length !== 8 : waiting)}
             >
               {busy
                 ? '처리 중…'
-                : enterCode
-                  ? '주인 인증하기'
-                  : CONFIG.otpEnabled
-                    ? '인증 코드 받기'
-                    : '인증 메일 받기'}
+                : !enterCode && waiting
+                  ? `재요청 대기 ${remaining}초`
+                  : enterCode
+                    ? '주인 인증하기'
+                    : CONFIG.otpEnabled
+                      ? '인증 코드 받기'
+                      : '인증 메일 받기'}
+            </button>
+          )}
+          {!sent && CONFIG.otpEnabled && (
+            <button
+              type="button"
+              className="change-email"
+              disabled={busy}
+              onClick={(e) => {
+                if (!e.currentTarget.form?.reportValidity()) return;
+                setMessage('');
+                setSent(true);
+              }}
+            >
+              이미 받은 코드 입력하기
             </button>
           )}
           {sent && (
@@ -116,6 +173,9 @@ export function AuthSection({ onSendOtp, onVerifyOtp }: AuthSectionProps) {
             </button>
           )}
         </div>
+        {!sent && waiting && !message && (
+          <p>최근 요청한 인증 메일을 먼저 확인해 주세요.</p>
+        )}
         {message && (
           <p className="msg" role="alert">
             {message}
