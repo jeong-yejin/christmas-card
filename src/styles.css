@@ -812,8 +812,22 @@ textarea {
   padding-top: 16px;
 }
 
+.welcome-intro {
+  container-type: inline-size;
+  text-align: center;
+}
+
 .welcome h1 {
-  font-size: clamp(44px, 13vw, 68px);
+  font-size: min(17.5cqi, 68px);
+}
+
+.welcome h1 .a {
+  padding-left: 0;
+}
+
+.welcome .yr,
+.welcome .acct {
+  justify-content: center;
 }
 
 .welcome .yr {
@@ -821,12 +835,12 @@ textarea {
 }
 
 .welcome .lead {
-  margin-top: 6px;
+  margin: 6px auto 0;
   color: var(--ink);
 }
 
 .welcome .google-sign-in {
-  margin: 14px 0 0;
+  margin-top: 14px;
 }
 
 .auth-hint {
@@ -868,7 +882,7 @@ textarea {
   }
 
   .welcome h1 {
-    font-size: clamp(62px, 7.25vw, 86px);
+    font-size: min(17.5cqi, 86px);
   }
 
   .welcome .yr {

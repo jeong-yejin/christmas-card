@@ -11,7 +11,7 @@ export function Header({
         className="deco"
         style={
           preview
-            ? { right: '2%', top: '40%', width: '13%' }
+            ? { right: 0, top: '40%', width: '9%' }
             : { right: '2%', top: 0, width: 68 }
         }
         viewBox="0 0 60 60"
@@ -25,7 +25,7 @@ export function Header({
         className="deco"
         style={
           preview
-            ? { right: '5%', top: 0, width: '6%' }
+            ? { right: '1%', top: 0, width: '6%' }
             : { right: '22%', top: '44%', width: 26 }
         }
         viewBox="0 0 20 20"
@@ -38,7 +38,7 @@ export function Header({
       </svg>
       <svg
         className="deco"
-        style={{ left: -6, top: 6, width: 30 }}
+        style={{ left: -6, top: 6, width: preview ? '7%' : 30 }}
         viewBox="0 0 30 40"
         aria-hidden="true"
       >
